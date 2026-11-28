@@ -3,12 +3,13 @@
 ## **2026-11-29**
 
 - **文档(repo): 整理分支与文档状态**：
-  - 确认 `yueyou_test` 为 `v1.1.3+5` 发布与集成分支，`main` 为较旧的 `v1.1.1+3`。
+  - 确认 `main` 与 `yueyou_test` 快进同步到 `v1.1.3+5`；`main` 作为 GitHub 默认发布分支，`yueyou_test` 作为集成分支。
   - 新增 `docs/BRANCH_STATUS.md`、`docs/README.md` 和 `AGENTS.md`，统一发布线、探索线与归档线口径。
   - 将 XIAOYO IP 圣经与代码资产盘点摘录到 `docs/experiments/xiaoyo/`，明确未进入发布线。
   - 将 `task.md` 移至 `docs/historical/task.md`，修正贡献指南断链、Go 版本、质量门禁、市场包名和热更新状态。
   - 微信小程序代码与测试封存到干净归档分支 `archive/miniprogram-2026-11`（提交 `3febbd6`），不进入发布线。
   - 本次未合并、未删除 `codex/prod-03-a-tts-guard`；该分支包含旧签名泄露历史，后续只允许选择性迁移。
+  - **同步**：将 `yueyou_test` 快进合并到 `main`，默认分支与集成分支保持同一提交，不产生 merge commit。
   - **验证**：22 个 Markdown 文件相对链接 0 断链；`markdownlint-cli2` 0 issues；`git diff --check` 通过。仅文档变更，未重跑 Flutter/Go 测试。
 
 ## **2026-07-12**

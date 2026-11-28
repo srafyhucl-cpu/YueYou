@@ -4,8 +4,8 @@
 
 ## 仓库基线
 
-- 发布与集成分支：`yueyou_test`，当前版本 `v1.1.3+5`。
-- `main` 是较旧的 `v1.1.1+3` 分支，不是当前发布基线。
+- 默认发布分支：`main`，当前版本 `v1.1.3+5`。
+- 集成分支：`yueyou_test`，与 `main` 保持快进同步。
 - `codex/prod-03-a-tts-guard` 是历史探索分支，包含旧签名泄露历史，**禁止直接合并**。
 - `archive/*` 是只读归档分支或标签，不属于发布线。
 - 完整说明见 [`docs/BRANCH_STATUS.md`](docs/BRANCH_STATUS.md)。

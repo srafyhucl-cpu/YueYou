@@ -3,7 +3,7 @@
 **赛博朋克风格的沉浸式小说听读器 + 2048 游戏**  
 版本 `v1.1.3` · Flutter 3.x / Dart 3.x · 跨平台（Android / iOS / Windows / macOS / Linux / Web）
 
-> **仓库状态（2026-11-29）**：发布与集成分支为 `yueyou_test`（`v1.1.3+5`）；`main` 是较旧分支；`codex/prod-03-a-tts-guard` 为历史探索线，暂不合并、暂不关闭。详见 [`docs/BRANCH_STATUS.md`](docs/BRANCH_STATUS.md)。
+> **仓库状态（2026-11-29）**：`main` 与 `yueyou_test` 已同步到 `v1.1.3+5`；`main` 是默认发布分支，`yueyou_test` 是集成分支。`codex/prod-03-a-tts-guard` 为历史探索线，暂不合并、暂不关闭。详见 [`docs/BRANCH_STATUS.md`](docs/BRANCH_STATUS.md)。
 >
 > 发布验证目前以 Android arm64 为主；其他平台保留工程结构，未声明同等发布质量。
 
