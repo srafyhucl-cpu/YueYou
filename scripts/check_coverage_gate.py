@@ -95,9 +95,9 @@ def percent(hit: int, total: int) -> float:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--overall", type=float, default=80.0,
-                        help="整体行覆盖率门槛（默认 80%）")
+                        help="整体行覆盖率门槛（默认 80%%）")
     parser.add_argument("--core", type=float, default=90.0,
-                        help="核心文件行覆盖率门槛（默认 90%）")
+                        help="核心文件行覆盖率门槛（默认 90%%）")
     parser.add_argument("--strict", action="store_true",
                         help="严格模式：豁免文件也参与统计")
     args = parser.parse_args()
