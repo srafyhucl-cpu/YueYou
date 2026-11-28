@@ -1,0 +1,1074 @@
+/* 2048 小程序视觉层。
+   溯源：布局/颜色/时长来自 lib/features/game_2048/presentation/**、
+   lib/core/theme/cyber_colors.dart、cyber_dimensions.dart 与 dashboard_screen.dart。
+   所有颜色优先复用 app.wxss 中已经落地的 CSS 变量。 */
+
+page {
+  background: var(--background);
+}
+
+.game-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 32rpx;
+  /* 溯源：dashboard_screen.dart L95-108 顶部青色 3%、底部紫色 2% 径向背景。 */
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(34, 211, 238, 0.03) 0%,
+      var(--background) 55%,
+      rgba(139, 92, 246, 0.02) 100%
+    );
+}
+
+/* ── 状态卡 ───────────────────────────────────────────────────────────── */
+
+.status-row {
+  display: flex;
+  align-items: stretch;
+  gap: 24rpx; /* 溯源：spacingMS = 12dp。 */
+}
+
+.status-card {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 170rpx; /* 溯源：dashboardStatusCardMinHeight = 85dp。 */
+  padding: 20rpx 28rpx; /* 溯源：vertical 10dp / horizontal 14dp。 */
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--white-faint) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  border: 3rpx solid rgba(34, 211, 238, 0.2); /* 溯源：borderThick 1.5dp。 */
+  border-radius: var(--radius-l); /* 溯源：radiusL = 24dp。 */
+  box-shadow: 0 0 24rpx rgba(34, 211, 238, 0.1);
+  -webkit-backdrop-filter: blur(20px); /* 溯源：blurStrong。 */
+  backdrop-filter: blur(20px);
+}
+
+.status-title {
+  color: rgba(34, 211, 238, 0.6);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 18rpx; /* 溯源：overlineTiny 9px。 */
+  font-weight: 700;
+  letter-spacing: 1rpx; /* 溯源：letterSpacing 0.5。 */
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status-content {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  margin-top: 12rpx; /* 溯源：spacingS - spacingXXS = 6dp。 */
+}
+
+.status-numbers {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.status-numbers--wide {
+  flex: initial;
+  width: 100%;
+}
+
+.status-counter {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 44rpx; /* 溯源：dashboardCounter 22px。 */
+  font-weight: 900;
+  line-height: 1;
+}
+
+.status-counter--score {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 16rpx rgba(34, 211, 238, 0.5); /* 溯源：glowBlurRadius 8dp。 */
+}
+
+.status-counter--combo {
+  color: var(--neon-pink);
+  text-shadow: 0 0 24rpx rgba(254, 1, 154, 0.6); /* 溯源：blurSoft 12dp。 */
+}
+
+.status-separator {
+  color: var(--white-subtle);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 32rpx; /* 溯源：dashboardSeparator 16px。 */
+  font-weight: 300;
+  line-height: 1;
+}
+
+.reset-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  margin-left: 8rpx;
+  background: rgba(34, 211, 238, 0.15);
+  border-radius: 50%;
+}
+
+.reset-glyph {
+  color: var(--neon-cyan);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 40rpx; /* 溯源：iconM 20dp。 */
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── 棋盘 3D 与翻转 ───────────────────────────────────────────────────── */
+
+.board-stage {
+  display: flex;
+  justify-content: center;
+  margin-top: 32rpx; /* 溯源：主布局 spacingM = 16dp。 */
+  perspective: 1000px;
+}
+
+.board-tilt,
+.board-flip {
+  width: 686rpx;
+  height: 686rpx;
+  transform-style: preserve-3d;
+}
+
+.tilt--up {
+  --tilt-x: 4.58deg; /* 溯源：square_board.dart tiltAngle = 0.08rad。 */
+  --tilt-y: 0deg;
+}
+
+.tilt--down {
+  --tilt-x: -4.58deg;
+  --tilt-y: 0deg;
+}
+
+.tilt--left {
+  --tilt-x: 0deg;
+  --tilt-y: 4.58deg;
+}
+
+.tilt--right {
+  --tilt-x: 0deg;
+  --tilt-y: -4.58deg;
+}
+
+/* 溯源：150ms forward + 150ms reverse，两段 Curves.easeOut。 */
+.tilt-run--a {
+  animation: board-tilt-a 300ms ease-out;
+}
+
+.tilt-run--b {
+  animation: board-tilt-b 300ms ease-out;
+}
+
+@keyframes board-tilt-a {
+  0% {
+    transform: perspective(1000px) rotateX(0deg) rotateY(0deg);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: perspective(1000px)
+      rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg));
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: perspective(1000px) rotateX(0deg) rotateY(0deg);
+  }
+}
+
+@keyframes board-tilt-b {
+  0% {
+    transform: perspective(1000px) rotateX(0deg) rotateY(0deg);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: perspective(1000px)
+      rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg));
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: perspective(1000px) rotateX(0deg) rotateY(0deg);
+  }
+}
+
+/* 溯源：board_reset_animation.dart 600ms、easeInOutCubic、0→π、1→0→1 透明度。 */
+.flip-run--a {
+  animation: board-flip-a 600ms cubic-bezier(0.645, 0.045, 0.355, 1) both;
+}
+
+.flip-run--b {
+  animation: board-flip-b 600ms cubic-bezier(0.645, 0.045, 0.355, 1) both;
+}
+
+@keyframes board-flip-a {
+  0% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg);
+  }
+  50% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(90deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(180deg);
+  }
+}
+
+@keyframes board-flip-b {
+  0% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg);
+  }
+  50% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(90deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(180deg);
+  }
+}
+
+/* ── 棋盘外框与底格 ───────────────────────────────────────────────────── */
+
+.board {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 40rpx; /* 溯源：square_board.dart padding spacingML = 20dp。 */
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.75); /* 溯源：background.withValues(alpha: 0.75)。 */
+  border: 3rpx solid rgba(34, 211, 238, 0.4); /* 溯源：borderThick 1.5dp。 */
+  border-radius: var(--radius-xl); /* 溯源：radiusXL = 32dp。 */
+  box-shadow:
+    0 20rpx 60rpx rgba(0, 0, 0, 0.5),
+    0 0 32rpx -8rpx rgba(34, 211, 238, 0.12);
+  transform: translateZ(0);
+  touch-action: none;
+}
+
+.board-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.board-grid {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 24rpx; /* 溯源：square_board.dart spacing = spacingMS = 12dp。 */
+}
+
+.board-grid__cell {
+  background: rgba(26, 27, 40, 0.4); /* 溯源：surface.withValues(alpha: 0.4)。 */
+  border-radius: var(--radius-m); /* 溯源：radiusM = 16dp。 */
+}
+
+/* ── 方块位置与位移 ───────────────────────────────────────────────────── */
+
+.tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: calc((100% - 72rpx) / 4);
+  height: calc((100% - 72rpx) / 4);
+  transition: transform 150ms ease-out; /* 溯源：animXFast + Curves.easeOut。 */
+  will-change: transform;
+}
+
+/* 溯源：cellSize = (boardSize - 20*2 - 12*3) / 4；
+   translate = col/row × (cellSize + 12dp)，使用 rpx 固定间距换算。 */
+.pos--0-0 {
+  transform: translate3d(0, 0, 0);
+}
+.pos--0-1 {
+  transform: translate3d(calc(100% + 24rpx), 0, 0);
+}
+.pos--0-2 {
+  transform: translate3d(calc(200% + 48rpx), 0, 0);
+}
+.pos--0-3 {
+  transform: translate3d(calc(300% + 72rpx), 0, 0);
+}
+.pos--1-0 {
+  transform: translate3d(0, calc(100% + 24rpx), 0);
+}
+.pos--1-1 {
+  transform: translate3d(calc(100% + 24rpx), calc(100% + 24rpx), 0);
+}
+.pos--1-2 {
+  transform: translate3d(calc(200% + 48rpx), calc(100% + 24rpx), 0);
+}
+.pos--1-3 {
+  transform: translate3d(calc(300% + 72rpx), calc(100% + 24rpx), 0);
+}
+.pos--2-0 {
+  transform: translate3d(0, calc(200% + 48rpx), 0);
+}
+.pos--2-1 {
+  transform: translate3d(calc(100% + 24rpx), calc(200% + 48rpx), 0);
+}
+.pos--2-2 {
+  transform: translate3d(calc(200% + 48rpx), calc(200% + 48rpx), 0);
+}
+.pos--2-3 {
+  transform: translate3d(calc(300% + 72rpx), calc(200% + 48rpx), 0);
+}
+.pos--3-0 {
+  transform: translate3d(0, calc(300% + 72rpx), 0);
+}
+.pos--3-1 {
+  transform: translate3d(calc(100% + 24rpx), calc(300% + 72rpx), 0);
+}
+.pos--3-2 {
+  transform: translate3d(calc(200% + 48rpx), calc(300% + 72rpx), 0);
+}
+.pos--3-3 {
+  transform: translate3d(calc(300% + 72rpx), calc(300% + 72rpx), 0);
+}
+
+.eliminate-scale,
+.eliminate-rotate,
+.eliminate-opacity,
+.tile-stack,
+.tile-merge {
+  width: 100%;
+  height: 100%;
+}
+
+.tile-stack {
+  position: relative;
+}
+
+.tile-merge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.tile-glow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-m);
+  /* 溯源：tile_widget.dart _getDynamicGlow() 的 0.6/0.3 alpha 固定，不随倍率改变。 */
+  opacity: 1;
+  will-change: box-shadow;
+}
+
+.tile-surface {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2rpx solid var(--white-faint); /* 溯源：whiteFaint + width 1。 */
+  border-radius: var(--radius-m); /* 溯源：radiusM = 16dp。 */
+}
+
+.tile-number {
+  color: var(--white-high);
+  font-family: "JetBrains Mono", monospace; /* 溯源：monoFont，小程序回退 monospace。 */
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 4rpx 8rpx rgba(0, 0, 0, 0.54); /* 溯源：blackDim + Offset(0,2)。 */
+}
+
+.tile-text--large {
+  font-size: 48rpx; /* 溯源：<100 → 24px。 */
+}
+
+.tile-text--medium {
+  font-size: 40rpx; /* 溯源：<1000 → 20px。 */
+}
+
+.tile-text--small {
+  font-size: 32rpx; /* 溯源：≥1000 → 16px。 */
+}
+
+/* 溯源：tile_widget.dart _getTileGradient() 11 级 135° 渐变。 */
+.value--2 {
+  background: linear-gradient(135deg, var(--tile-2-start), var(--tile-2-end));
+}
+.value--4 {
+  background: linear-gradient(135deg, var(--tile-4-start), var(--tile-4-end));
+}
+.value--8 {
+  background: linear-gradient(135deg, var(--tile-8-start), var(--tile-8-end));
+}
+.value--16 {
+  background: linear-gradient(135deg, var(--tile-16-start), var(--tile-16-end));
+}
+.value--32 {
+  background: linear-gradient(135deg, var(--tile-32-start), var(--tile-32-end));
+}
+.value--64 {
+  background: linear-gradient(135deg, var(--tile-64-start), var(--tile-64-end));
+}
+.value--128 {
+  background: linear-gradient(135deg, var(--tile-128-start), var(--tile-128-end));
+}
+.value--256 {
+  background: linear-gradient(135deg, var(--tile-256-start), var(--tile-256-end));
+}
+.value--512 {
+  background: linear-gradient(135deg, var(--tile-512-start), var(--tile-512-end));
+}
+.value--1024 {
+  background: linear-gradient(135deg, var(--tile-1024-start), var(--tile-1024-end));
+}
+.value--2048 {
+  background: linear-gradient(135deg, var(--tile-2048-start), var(--tile-2048-end));
+}
+.value--default {
+  /* 溯源：tile_widget.dart 默认分支 neonPink → neonPurple。 */
+  background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+}
+
+/* 溯源：tile_widget.dart _getDynamicGlow() 两圈 boxShadow。 */
+.glow--low {
+  --glow-a: rgba(59, 130, 246, 0.6);
+  --glow-b: rgba(59, 130, 246, 0.3);
+  --glow-blur: 16rpx;
+  --glow-soft: 24rpx;
+  --glow-spread: 4rpx;
+}
+
+.glow--purple {
+  --glow-a: rgba(139, 92, 246, 0.6);
+  --glow-b: rgba(139, 92, 246, 0.3);
+  --glow-blur: 24rpx;
+  --glow-soft: 36rpx;
+  --glow-spread: 4rpx;
+}
+
+.glow--pink {
+  --glow-a: rgba(236, 72, 153, 0.6);
+  --glow-b: rgba(236, 72, 153, 0.3);
+  --glow-blur: 32rpx;
+  --glow-soft: 48rpx;
+  --glow-spread: 4rpx;
+}
+
+.glow--cyan {
+  --glow-a: rgba(34, 211, 238, 0.6);
+  --glow-b: rgba(34, 211, 238, 0.3);
+  --glow-blur: 40rpx;
+  --glow-soft: 60rpx;
+  --glow-spread: 4rpx;
+}
+
+.glow--gold {
+  --glow-a: rgba(255, 215, 0, 0.6);
+  --glow-b: rgba(255, 215, 0, 0.3);
+  --glow-blur: 48rpx;
+  --glow-soft: 72rpx;
+  --glow-spread: 4rpx;
+}
+
+.tile-glow {
+  box-shadow:
+    0 0 var(--glow-blur) var(--glow-spread) var(--glow-a),
+    0 0 var(--glow-soft) 0 var(--glow-b);
+}
+
+/* ── 方块动画 ─────────────────────────────────────────────────────────── */
+
+/* 溯源：tile_widget.dart 120ms，1.0→1.15→1.0；前半 easeOut、后半 easeIn。
+   a/b 两组同参数动画名用于连续快速合并时可靠重启 CSS 动画。 */
+.tile-merge.merge-run--a {
+  animation: tile-merge-a 120ms both;
+}
+
+.tile-merge.merge-run--b {
+  animation: tile-merge-b 120ms both;
+}
+
+/* 溯源：tile_widget.dart glowMultiplier 1.0→1.8→1.0，直接作用于 blurRadius/spreadRadius。 */
+.tile-merge.merge-run--a .tile-glow {
+  animation: tile-glow-merge-a 120ms linear both;
+}
+
+.tile-merge.merge-run--b .tile-glow {
+  animation: tile-glow-merge-b 120ms linear both;
+}
+
+@keyframes tile-merge-a {
+  0% {
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: scale(1.15);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tile-merge-b {
+  0% {
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: scale(1.15);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tile-glow-merge-a {
+  0%,
+  100% {
+    box-shadow:
+      0 0 var(--glow-blur) var(--glow-spread) var(--glow-a),
+      0 0 var(--glow-soft) 0 var(--glow-b);
+  }
+  50% {
+    /* 溯源：tile_widget.dart blurRadius/spreadRadius 均乘以 glowMultiplier=1.8。 */
+    box-shadow:
+      0 0 calc(var(--glow-blur) * 1.8) calc(var(--glow-spread) * 1.8)
+        var(--glow-a),
+      0 0 calc(var(--glow-soft) * 1.8) 0 var(--glow-b);
+  }
+}
+
+@keyframes tile-glow-merge-b {
+  0%,
+  100% {
+    box-shadow:
+      0 0 var(--glow-blur) var(--glow-spread) var(--glow-a),
+      0 0 var(--glow-soft) 0 var(--glow-b);
+  }
+  50% {
+    box-shadow:
+      0 0 calc(var(--glow-blur) * 1.8) calc(var(--glow-spread) * 1.8)
+        var(--glow-a),
+      0 0 calc(var(--glow-soft) * 1.8) 0 var(--glow-b);
+  }
+}
+
+/* 溯源：tile_widget.dart 非第 8 次点击从 controller=0.3 续播到 1，
+   剩余 70% × 120ms ≈ 84ms，从约 1.14 倍回落到 1.0。 */
+.tile-merge.is-tapped:not(.is-merging) {
+  animation: tile-tap-pulse 84ms ease-out both;
+}
+
+@keyframes tile-tap-pulse {
+  0% {
+    transform: scale(1.14);
+  }
+  30% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 溯源：tile_widget.dart _eliminateController 450ms 三段式：
+   25% 膨胀到 1.3，随后 easeInBack 坍缩到 0；60% 后透明度开始消散；
+   旋转 easeIn 到 0.25rad ≈ 14.32°。 */
+.eliminate-scale.is-eliminating {
+  animation: eliminate-scale 450ms both;
+}
+
+.eliminate-scale.is-eliminating .eliminate-rotate {
+  animation: eliminate-rotate 450ms ease-in both;
+}
+
+.eliminate-scale.is-eliminating .eliminate-opacity {
+  animation: eliminate-opacity 450ms linear both;
+}
+
+@keyframes eliminate-scale {
+  0% {
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: scale(1.3);
+    animation-timing-function: cubic-bezier(0.36, 0, 0.66, -0.56);
+  }
+  100% {
+    transform: scale(0);
+  }
+}
+
+@keyframes eliminate-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(14.32deg);
+  }
+}
+
+@keyframes eliminate-opacity {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ── 合并粒子 ─────────────────────────────────────────────────────────── */
+
+.particle-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  /* 溯源：merge_particle.dart 位移 easeOut、透明度线性、animMedium 400ms。 */
+  animation:
+    particle-burst 400ms ease-out forwards,
+    particle-fade 400ms linear forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes particle-burst {
+  0% {
+    transform: translate(-50%, -50%) translate(0, 0) scale(1);
+  }
+  100% {
+    transform: translate(-50%, -50%)
+      translate(var(--tx, 0rpx), var(--ty, 0rpx))
+      scale(0.7);
+  }
+}
+
+@keyframes particle-fade {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ── 漂浮加分 ─────────────────────────────────────────────────────────── */
+
+.score-float {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  width: calc((100% - 72rpx) / 4);
+  height: calc((100% - 72rpx) / 4);
+  pointer-events: none;
+}
+
+.score-float__bubble {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  padding: 12rpx 24rpx; /* 溯源：vertical 6dp / horizontal 12dp。 */
+  color: var(--white-high);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 40rpx; /* 溯源：floating_score.dart fontSize 20。 */
+  font-weight: 900;
+  white-space: nowrap;
+  background: linear-gradient(
+    135deg,
+    rgba(254, 1, 154, 0.8),
+    rgba(139, 92, 246, 0.8)
+  );
+  border-radius: var(--radius-s); /* 溯源：radiusS = 12dp。 */
+  box-shadow: 0 0 24rpx 4rpx rgba(254, 1, 154, 0.6); /* 溯源：pinkGlow + blurSoft。 */
+  text-shadow: 0 4rpx 8rpx rgba(0, 0, 0, 0.54);
+  transform: translate(-50%, -50%);
+  animation:
+    score-float-offset 1200ms ease-out forwards,
+    score-float-opacity 1200ms ease-in forwards;
+}
+
+@keyframes score-float-offset {
+  0% {
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    /* 溯源：FloatingScore position.dy 从 0 → -80px。 */
+    transform: translate(-50%, calc(-50% - 160rpx));
+  }
+}
+
+@keyframes score-float-opacity {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    /* 溯源：Interval(0.5, 1.0, Curves.easeIn) 1 → 0。 */
+    opacity: 0;
+  }
+}
+
+/* ── 游戏结束层 ───────────────────────────────────────────────────────── */
+
+.game-over {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.78); /* 溯源：blackOverlay 再覆盖到 78%。 */
+  border-radius: var(--radius-xl);
+  -webkit-backdrop-filter: blur(10px); /* 溯源：blurLight。 */
+  backdrop-filter: blur(10px);
+}
+
+.game-over__content {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 720rpx; /* 溯源：ConstrainedBox maxWidth = 360dp。 */
+  max-height: 90%;
+}
+
+.rain {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  border-radius: var(--radius-m); /* 溯源：RainEffect ClipRRect radiusM。 */
+  pointer-events: none;
+}
+
+.rain__drop {
+  position: absolute;
+  top: 0;
+  width: 3rpx; /* 溯源：dropWidth = 1.5px。 */
+  height: 30rpx; /* 溯源：dropLength = 15px。 */
+  animation-name: rain-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.rain__line {
+  width: 100%;
+  height: 100%;
+  /* 溯源：rain_effect.dart 顶部 cyan 20%、底部 cyan 80%。 */
+  background: linear-gradient(
+    180deg,
+    rgba(34, 211, 238, 0.2),
+    rgba(34, 211, 238, 0.8)
+  );
+  border-radius: 4rpx;
+  animation-name: rain-fade;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* 溯源：yStart = progress × (height + dropLength) - dropLength。
+   棋盘固定 686rpx，WXSS 以 Transform 等价映射 Canvas 每帧位移。 */
+@keyframes rain-fall {
+  0% {
+    transform: translateY(-30rpx);
+  }
+  100% {
+    transform: translateY(686rpx);
+  }
+}
+
+/* 溯源：前 15% 淡入，后 15% 淡出。 */
+@keyframes rain-fade {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.game-over__panel {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 100%;
+  padding: 24rpx; /* 溯源：spacingMS。 */
+  overflow-y: auto;
+  background: linear-gradient(
+    135deg,
+    var(--white-faint) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  border: 3rpx solid rgba(34, 211, 238, 0.2); /* 溯源：width 1.6px。 */
+  border-radius: var(--radius-l); /* 溯源：radiusL = 24dp。 */
+  box-shadow: 0 0 24rpx rgba(34, 211, 238, 0.1);
+}
+
+.game-over__title {
+  display: block;
+  color: var(--neon-pink);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 48rpx; /* 溯源：fontSize 24。 */
+  font-weight: 900;
+  letter-spacing: 2rpx;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 0 32rpx rgba(254, 1, 154, 0.55); /* 溯源：blurWide。 */
+}
+
+.game-over__message {
+  display: block;
+  margin-top: 8rpx; /* 溯源：SizedBox(height: 4)。 */
+  color: var(--white-high);
+  font-size: 22rpx; /* 溯源：fontSize 11。 */
+  letter-spacing: 1rpx;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.game-over__meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx; /* 溯源：SizedBox(width: 8)。 */
+  margin-top: 16rpx; /* 溯源：SizedBox(height: 8)。 */
+}
+
+.game-over__time {
+  color: var(--white-muted);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 20rpx;
+  letter-spacing: 0.6rpx;
+}
+
+.rating-badge {
+  padding: 4rpx 16rpx;
+  color: var(--rating-color);
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1.3;
+  background: var(--rating-bg);
+  border: 2rpx solid var(--rating-border);
+  border-radius: 12rpx;
+}
+
+/* 溯源：square_board.dart _ratingColor()。 */
+.rating-badge--legend {
+  --rating-color: var(--tile-gold);
+  --rating-bg: rgba(255, 215, 0, 0.2);
+  --rating-border: rgba(255, 215, 0, 0.5);
+}
+.rating-badge--master {
+  --rating-color: var(--neon-pink);
+  --rating-bg: rgba(254, 1, 154, 0.2);
+  --rating-border: rgba(254, 1, 154, 0.5);
+}
+.rating-badge--expert {
+  --rating-color: var(--tile-512-gold);
+  --rating-bg: rgba(255, 214, 10, 0.2);
+  --rating-border: rgba(255, 214, 10, 0.5);
+}
+.rating-badge--skilled {
+  --rating-color: var(--tile-256-start);
+  --rating-bg: rgba(248, 87, 166, 0.2);
+  --rating-border: rgba(248, 87, 166, 0.5);
+}
+.rating-badge--advanced {
+  --rating-color: var(--tile-128-start);
+  --rating-bg: rgba(224, 64, 251, 0.2);
+  --rating-border: rgba(224, 64, 251, 0.5);
+}
+.rating-badge--starter {
+  --rating-color: var(--white-medium);
+  --rating-bg: rgba(255, 255, 255, 0.12);
+  --rating-border: rgba(255, 255, 255, 0.3);
+}
+
+.game-over__stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12rpx 16rpx;
+  margin-top: 16rpx;
+}
+
+.stat-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 160rpx; /* 溯源：width 80dp。 */
+  padding: 12rpx 16rpx; /* 溯源：vertical 6dp / horizontal 8dp。 */
+  background: rgba(26, 27, 40, 0.48); /* 溯源：surface.withValues(alpha: 0.48)。 */
+  border: 2rpx solid rgba(34, 211, 238, 0.2);
+  border-radius: var(--radius-s); /* 溯源：radiusS = 12dp。 */
+}
+
+.stat-card__label {
+  color: var(--white-muted);
+  font-size: 20rpx;
+  font-weight: 500;
+  line-height: 1.2;
+  opacity: 0.9; /* 溯源：whiteMuted.withValues(alpha: 0.9)。 */
+  text-align: center;
+}
+
+.stat-card__value {
+  margin-top: 4rpx; /* 溯源：SizedBox(height: 2)。 */
+  color: var(--white-high);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 26rpx; /* 溯源：bodySmallBold 13px。 */
+  font-weight: 800;
+  letter-spacing: 0.4rpx;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.stat-value--score {
+  color: var(--neon-cyan);
+}
+
+.stat-value--combo {
+  color: var(--neon-pink);
+}
+
+/* 溯源：square_board.dart _tileValueColor()。 */
+.stat-value--tile-2 {
+  color: var(--tile-2-end);
+}
+.stat-value--tile-4 {
+  color: var(--tile-4-end);
+}
+.stat-value--tile-8 {
+  color: var(--tile-8-end);
+}
+.stat-value--tile-16 {
+  color: var(--tile-16-end);
+}
+.stat-value--tile-32 {
+  color: var(--tile-32-end);
+}
+.stat-value--tile-64 {
+  color: var(--tile-64-end);
+}
+.stat-value--tile-128 {
+  color: var(--tile-128-start);
+}
+.stat-value--tile-256 {
+  color: var(--tile-256-start);
+}
+.stat-value--tile-512 {
+  color: var(--tile-512-gold);
+}
+.stat-value--tile-1024 {
+  color: var(--tile-1024-start);
+}
+.stat-value--tile-2048 {
+  color: var(--tile-2048-end);
+}
+.stat-value--default {
+  color: var(--white-high);
+}
+
+.game-over__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx; /* 溯源：按钮之间 SizedBox(width: 8)。 */
+  margin-top: 16rpx;
+}
+
+.dialog-button {
+  box-sizing: border-box;
+  padding: 16rpx 24rpx; /* 溯源：OutlinedButton 横向 10-12dp、纵向 8dp。 */
+  font-size: 22rpx; /* 溯源：buttonLabel 11px。 */
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  border-radius: var(--radius-s);
+}
+
+.dialog-button--copy {
+  color: var(--neon-green);
+  background: transparent;
+  border: 2rpx solid rgba(0, 255, 65, 0.5);
+}
+
+.dialog-button--cancel {
+  color: var(--white-medium);
+  background: var(--white-faint);
+  border: 2rpx solid rgba(255, 255, 255, 0.6);
+}
+
+.dialog-button--restart {
+  color: var(--background);
+  background: var(--neon-cyan);
+  border: 2rpx solid var(--neon-cyan);
+}

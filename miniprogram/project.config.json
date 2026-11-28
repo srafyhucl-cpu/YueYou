@@ -1,0 +1,14 @@
+{
+  "description": "阅游微信小程序雏形（Flutter 版 1:1 移植）",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "libVersion": "3.4.10",
+  "setting": {
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "urlCheck": false
+  },
+  "projectname": "yueyou-miniprogram",
+  "miniprogramRoot": "./"
+}

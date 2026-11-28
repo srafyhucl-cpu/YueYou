@@ -1,0 +1,176 @@
+<!--
+  2048 小程序页面。
+  溯源：布局对应 Flutter dashboard_screen.dart 的 StatusPanel + SquareBoard，
+  页面状态与交互入口由 pages/game/game.js 提供。
+-->
+<view class="game-page">
+  <!-- 溯源：dashboard_screen.dart _buildStatusPanel() 双状态卡布局。 -->
+  <view class="status-row">
+    <view class="status-card">
+      <text class="status-title">当前得分 | 连击</text>
+      <view class="status-content">
+        <view class="status-numbers">
+          <text class="status-counter status-counter--score">{{displayScore}}</text>
+          <text class="status-separator"> | </text>
+          <text class="status-counter status-counter--combo">{{displayCombo}}</text>
+        </view>
+        <!-- 溯源：dashboard_screen.dart Icons.refresh；小程序以等宽字符替代图标。 -->
+        <view class="reset-button" catchtap="onResetTap">
+          <text class="reset-glyph">↻</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="status-card">
+      <text class="status-title">最高得分 | 最高连击</text>
+      <view class="status-content">
+        <view class="status-numbers status-numbers--wide">
+          <text class="status-counter status-counter--score">{{displayBest}}</text>
+          <text class="status-separator"> | </text>
+          <text class="status-counter status-counter--combo">{{displayMaxCombo}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="board-stage">
+    <!-- 溯源：square_board.dart L241-253，外层约 5° 的 Matrix4 倾斜。 -->
+    <view class="board-tilt {{tiltClass}}">
+      <!-- 溯源：square_board.dart L254-255 + board_reset_animation.dart 600ms Y 轴翻面。 -->
+      <view class="board-flip {{flipClass}}">
+        <!-- 溯源：square_board.dart GestureDetector L256-287，20px 一次手势。 -->
+        <view
+          class="board"
+          bindtouchstart="onTouchStart"
+          bindtouchmove="onTouchMove"
+          bindtouchend="onTouchEnd"
+        >
+          <view class="board-inner">
+            <!-- 溯源：square_board.dart _buildBackgroundGrid() 16 格、radiusM、surface 40%。 -->
+            <view class="board-grid">
+              <view
+                wx:for="{{bgCells}}"
+                wx:key="*this"
+                class="board-grid__cell"
+              ></view>
+            </view>
+
+            <!--
+              溯源：square_board.dart L344-373 的 id 键控 tile 层，
+              位置动画 150ms easeOut；合并缩放与消除动画由 tile_widget.dart 对应。
+            -->
+            <view
+              wx:for="{{tiles}}"
+              wx:key="id"
+              class="tile {{item.posClass}}"
+              data-id="{{item.id}}"
+              bindtap="onTileTap"
+            >
+              <view class="eliminate-scale {{item.isEliminating ? 'is-eliminating' : ''}}">
+                <view class="eliminate-rotate">
+                  <view class="eliminate-opacity">
+                    <view class="tile-stack">
+                      <view
+                        class="tile-merge {{item.glowClass}} {{item.isMerging ? 'is-merging' : ''}} {{item.mergeRunClass}} {{item.isTapped ? 'is-tapped' : ''}}"
+                      >
+                        <view class="tile-glow"></view>
+                        <view class="tile-surface {{item.valueClass}} {{item.fontClass}}">
+                          <text class="tile-number">{{item.value}}</text>
+                        </view>
+                      </view>
+
+                      <!-- 溯源：tile_widget.dart + merge_particle.dart，8 粒子径向扩散。 -->
+                      <view wx:if="{{item.particles.length > 0}}" class="particle-layer">
+                        <view
+                          wx:for="{{item.particles}}"
+                          wx:for-item="particle"
+                          wx:key="id"
+                          class="particle"
+                          style="{{particle.style}}"
+                        ></view>
+                      </view>
+                    </view>
+                  </view>
+                </view>
+              </view>
+            </view>
+
+            <!-- 溯源：floating_score.dart，合并目标格上浮 80px 并在 50% 后淡出。 -->
+            <view
+              wx:for="{{floatingScores}}"
+              wx:key="id"
+              class="score-float {{item.posClass}}"
+            >
+              <view class="score-float__bubble">+{{item.value}}</view>
+            </view>
+          </view>
+
+          <!-- 溯源：square_board.dart L378-762 的游戏结束层。 -->
+          <view
+            wx:if="{{showGameOver}}"
+            class="game-over"
+            catchtouchstart="noop"
+            catchtouchmove="noop"
+            catchtouchend="noop"
+          >
+            <view class="game-over__content">
+              <!-- 溯源：rain_effect.dart 20 滴、5s 循环、首尾 15% 淡入淡出。 -->
+              <view class="rain">
+                <view
+                  wx:for="{{rainDrops}}"
+                  wx:for-item="drop"
+                  wx:key="id"
+                  class="rain__drop"
+                  style="{{drop.dropStyle}}"
+                >
+                  <view class="rain__line" style="{{drop.lineStyle}}"></view>
+                </view>
+              </view>
+
+              <view class="game-over__panel">
+                <text class="game-over__title">游戏结束</text>
+                <text class="game-over__message">本局已无可移动棋子，是否重新开局？</text>
+
+                <view class="game-over__meta">
+                  <text class="game-over__time">{{gameOver.time}}</text>
+                  <text class="rating-badge rating-badge--{{gameOver.ratingClass}}">
+                    {{gameOver.rating}}
+                  </text>
+                </view>
+
+                <view class="game-over__stats">
+                  <view class="stat-card">
+                    <text class="stat-card__label">得分</text>
+                    <text class="stat-card__value stat-value--score">{{gameOver.score}}</text>
+                  </view>
+                  <view class="stat-card">
+                    <text class="stat-card__label">最大棋子</text>
+                    <text class="stat-card__value {{gameOver.maxTileClass}}">
+                      {{gameOver.maxTileDisplay}}
+                    </text>
+                  </view>
+                  <view class="stat-card">
+                    <text class="stat-card__label">最大连击</text>
+                    <text class="stat-card__value stat-value--combo">{{gameOver.maxCombo}}</text>
+                  </view>
+                </view>
+
+                <view class="game-over__actions">
+                  <view class="dialog-button dialog-button--copy" catchtap="onCopyRecord">
+                    复制
+                  </view>
+                  <view class="dialog-button dialog-button--cancel" catchtap="onCancelGameOver">
+                    取消
+                  </view>
+                  <view class="dialog-button dialog-button--restart" catchtap="onRestartGame">
+                    重新开始
+                  </view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

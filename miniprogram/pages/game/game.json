@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "2048",
+  "navigationBarBackgroundColor": "#000000",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#000000",
+  "backgroundTextStyle": "light",
+  "disableScroll": true,
+  "usingComponents": {}
+}

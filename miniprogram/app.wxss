@@ -1,0 +1,73 @@
+/* 阅游赛博朋克设计系统 —— 全局 Token。
+   溯源：1:1 提取自 lib/core/theme/cyber_colors.dart 与 cyber_dimensions.dart。
+   严禁在此之外引入新的颜色/尺寸字面量（yueyou-code-quality-guard）。 */
+page {
+  /* ── 基础色（cyber_colors.dart） ── */
+  --background: #000000;            /* CyberColors.background 真正的高级黑 */
+  --neon-green: #00FF41;            /* CyberColors.neonGreen 荧光绿主色 */
+  --neon-pink: #FE019A;             /* CyberColors.neonPink 霓虹粉 */
+  --neon-purple: #8B5CF6;           /* CyberColors.neonPurple 霓虹紫 */
+  --neon-cyan: #22D3EE;             /* CyberColors.neonCyan 霓虹青 */
+  --card-bg: #13141E;               /* CyberColors.cardBackground */
+  --surface: #1A1B28;               /* CyberColors.surface */
+  --text-dim: #4A5568;              /* CyberColors.textDim 提词器未读暗色 */
+  --glass-dark: rgba(10, 10, 15, 0.85); /* CyberColors.glassDark 0xD90A0A0F */
+  --hot-pink: #EC4899;              /* CyberColors.hotPink 播放按钮渐变粉 */
+  --panel-bg: #0D0E18;              /* CyberColors.panelBackground 章节列表/弹窗 */
+
+  /* ── 白色语义化透明度 ── */
+  --white-high: rgba(255, 255, 255, 0.85);  /* whiteHigh 0xD9 */
+  --white-medium: rgba(255, 255, 255, 0.60);/* whiteMedium 0x99 */
+  --white-dim: rgba(255, 255, 255, 0.54);   /* whiteDim 0x8A */
+  --white-muted: rgba(255, 255, 255, 0.38); /* whiteMuted 0x61 */
+  --white-subtle: rgba(255, 255, 255, 0.24);/* whiteSubtle 0x3D */
+  --white-faint: rgba(255, 255, 255, 0.08); /* whiteFaint 0x14 */
+  --white-border: rgba(255, 255, 255, 0.10);/* whiteBorder 0x1A */
+
+  /* ── 黑色语义化透明度（阴影/遮罩） ── */
+  --black-overlay: rgba(0, 0, 0, 0.70);     /* blackOverlay 0xB3 */
+  --black-shadow: rgba(0, 0, 0, 0.50);      /* blackShadow 0x80 */
+
+  /* ── 发光阴影色 ── */
+  --glow-shadow: rgba(0, 255, 65, 0.53);    /* glowShadow 0x8800FF41 */
+  --pink-glow: rgba(254, 1, 154, 0.53);     /* pinkGlow 0x88FE019A */
+
+  /* ── 2048 方块配色（cyber_colors.dart 提取自旧版 style.css） ── */
+  --tile-2-start: #43e97b;  --tile-2-end: #38f9d7;
+  --tile-4-start: #00f2fe;  --tile-4-end: #4facfe;
+  --tile-8-start: #4facfe;  --tile-8-end: #00c6fb;
+  --tile-16-start: #0093e9; --tile-16-end: #80d0c7;
+  --tile-32-start: #a18cd1; --tile-32-end: #fbc2eb;
+  --tile-64-start: #c471f5; --tile-64-end: #fa71cd;
+  --tile-128-start: #e040fb;--tile-128-end: #8e24aa;
+  --tile-256-start: #f857a6;--tile-256-end: #ff5858;
+  --tile-512-start: #f7971e;--tile-512-end: #ffd200;
+  --tile-1024-start: #ff6a00; --tile-1024-end: #ee0979;
+  --tile-2048-start: #f12711; --tile-2048-end: #f5af19;
+  --tile-512-gold: #FFD60A;   /* CyberColors.tile512 金色 */
+  --tile-gold: #FFD700;       /* CyberColors.tileGold 传奇金色 */
+  --hacker-blue: #00F3FF;     /* CyberColors.hackerBlue 骇客蓝 */
+  --tile-blue: #3B82F6;       /* CyberColors.tileBlue 低数粒子色 */
+
+  /* ── 尺寸系统（cyber_dimensions.dart，1dp=2rpx） ── */
+  --radius-xl: 64rpx;   /* radiusXL 32.0 棋盘外框 */
+  --radius-l: 48rpx;    /* radiusL 24.0 控制台/工具栏/弹窗 */
+  --radius-m: 32rpx;    /* radiusM 16.0 卡片/格子 */
+  --radius-s: 24rpx;    /* radiusS 12.0 按钮/小卡片 */
+  --radius-xs: 4rpx;    /* radiusXS 2.0 进度条/波形条 */
+  --border-thick: 3rpx; /* borderThick 1.5 */
+  --border-normal: 2rpx;/* borderNormal 1.0 */
+  --border-thin: 1rpx;  /* borderThin 0.5 */
+
+  /* ── 模糊阶梯（cyber_dimensions.dart，CSS blur 单位为 px） ── */
+  --blur-faint: 4px;    /* blurFaint */
+  --blur-light: 10px;   /* blurLight */
+  --blur-soft: 12px;    /* blurSoft */
+  --blur-medium: 15px;  /* blurMedium */
+  --blur-wide: 16px;    /* blurWide */
+  --blur-strong: 20px;  /* blurStrong */
+  --blur-deep: 25px;    /* blurDeep */
+
+  background-color: var(--background);
+  color: var(--white-high);
+}

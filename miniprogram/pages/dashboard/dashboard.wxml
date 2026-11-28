@@ -1,0 +1,69 @@
+<view class="dashboard">
+  <view class="top-nav">
+    <view class="brand">
+      <text class="brand-title">{{appTitle}}</text>
+      <text class="brand-version">{{version}}</text>
+    </view>
+    <text class="brand-subtitle">{{appSubtitle}}</text>
+  </view>
+
+  <view class="entry-list">
+    <view
+      class="entry-card"
+      wx:for="{{entries}}"
+      wx:key="key"
+      data-url="{{item.url}}"
+      bindtap="onEntryTap"
+    >
+      <view class="entry-title">{{item.title}}</view>
+      <view class="entry-subtitle">{{item.subtitle}}</view>
+      <view class="entry-arrow">▸</view>
+    </view>
+  </view>
+
+  <!-- 溯源：privacy_agreement_modal.dart —— 不可跳过的隐私前置弹窗。 -->
+  <view class="privacy-mask" wx:if="{{showPrivacy}}">
+    <view class="privacy-card">
+      <view class="privacy-title">阅游 · 隐私政策</view>
+      <view class="privacy-caption">神经接驳协议  ·  NEURAL LINK  v1.0</view>
+
+      <scroll-view class="privacy-body" scroll-y>
+        <view class="policy-section">
+          <view class="policy-title">📡 数据存储</view>
+          <view class="policy-text">所有阅读进度、游戏数据及用户设置仅存储于您的本地设备。我们不会将您的个人数据上传至任何远端服务器。</view>
+        </view>
+        <view class="policy-section">
+          <view class="policy-title">🔊 云端 TTS 合成</view>
+          <view class="policy-text">当您启用听书功能时，当前朗读的文本段落将通过加密信道发送至云端 TTS 服务以合成音频。除朗读文本外，不传输任何其他信息。</view>
+        </view>
+        <view class="policy-section">
+          <view class="policy-title">📂 存储权限</view>
+          <view class="policy-text">导入数据芯片（TXT 文件）时，本应用需要访问您设备的本地存储。此权限仅用于读取您主动选择的文件，不会扫描其他目录。</view>
+        </view>
+        <view class="policy-section">
+          <view class="policy-title">🛡 隐私承诺</view>
+          <view class="policy-text">• 不采集设备标识符或位置信息
+• 不追踪用户行为或使用习惯
+• 不向任何第三方共享数据
+• 符合《个人信息保护法》及 GDPR</view>
+        </view>
+        <view class="policy-section">
+          <view class="policy-title">✉️ 开发者信息</view>
+          <view class="policy-text">运营主体：胡传龙
+联系邮箱：hucloong@163.com
+隐私问题反馈、数据删除请求请发送邮件至上述邮箱。</view>
+        </view>
+      </scroll-view>
+
+      <view class="privacy-hint">
+        同意后，您可在设置页面随时重新查看本协议
+        <text class="privacy-link" bindtap="onOpenFullPolicy">阅读完整版《阅游隐私政策》</text>
+      </view>
+
+      <view class="privacy-buttons">
+        <view class="btn-decline" bindtap="onDeclinePrivacy">不同意并退出</view>
+        <view class="btn-agree" bindtap="onAgreePrivacy">同意</view>
+      </view>
+    </view>
+  </view>
+</view>

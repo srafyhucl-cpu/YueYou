@@ -1,0 +1,47 @@
+<!-- 章节目录。
+     溯源：对应 chapter_list_screen.dart：
+     毛玻璃头部、章节统计、正序/倒序、固定 56dp 行高、当前章播放标记。 -->
+<view class="chapters-page">
+  <view class="chapters-header">
+    <text class="chapters-title">章节目录</text>
+    <view class="sort-button" bindtap="handleToggleSort" aria-role="button" aria-label="切换章节排序">
+      <text class="sort-arrow">{{reversed ? '↑' : '↓'}}</text>
+      <text class="sort-label">{{reversed ? '倒序' : '正序'}}</text>
+    </view>
+    <view class="close-button" bindtap="handleClose" aria-role="button" aria-label="关闭目录">×</view>
+  </view>
+
+  <view class="chapters-stats">
+    <text class="stats-text">共 {{total}} 章 | 阅读进度 {{percent}}%</text>
+  </view>
+
+  <scroll-view
+    wx:if="{{!empty}}"
+    class="chapter-scroll"
+    scroll-y="{{true}}"
+    enhanced="{{true}}"
+    bounces="{{false}}"
+    scroll-top="{{scrollTop}}"
+  >
+    <view class="chapter-list">
+      <view
+        wx:for="{{displayChapters}}"
+        wx:key="originalIdx"
+        class="chapter-item {{item.isActive ? 'is-active' : ''}} {{item.isRead ? 'is-read' : ''}}"
+        data-index="{{item.originalIdx}}"
+        bindtap="handleChapterTap"
+      >
+        <view class="chapter-leading">
+          <text wx:if="{{item.isActive}}" class="active-play">▶</text>
+          <view wx:else class="chapter-dot"></view>
+        </view>
+        <text class="chapter-title {{item.isActive ? 'is-active' : ''}} {{item.isRead ? 'is-read' : ''}}">{{item.title}}</text>
+      </view>
+      <view class="chapters-bottom-space"></view>
+    </view>
+  </scroll-view>
+
+  <view wx:else class="empty-state">
+    <text class="empty-text">暂无目录数据</text>
+  </view>
+</view>

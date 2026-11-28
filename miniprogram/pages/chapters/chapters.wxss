@@ -1,0 +1,195 @@
+/* 章节目录视觉。
+   颜色/圆角/模糊全部使用 app.wxss Token；尺寸按 1dp=2rpx 映射。
+   溯源：chapter_list_screen.dart + cyber_dimensions.dart。 */
+
+page {
+  background-color: var(--panel-bg);
+}
+
+.chapters-page {
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top);
+  background-color: var(--panel-bg);
+  color: var(--white-high);
+}
+
+/* 溯源：chapter_list_screen.dart headerHeight=56dp + blurLight=10。 */
+.chapters-header {
+  display: flex;
+  align-items: center;
+  min-height: 112rpx;
+  padding: 0 16rpx 0 32rpx;
+  flex: none;
+  box-sizing: border-box;
+  background-color: var(--panel-bg);
+  border-bottom: var(--border-thin) solid var(--white-border);
+  -webkit-backdrop-filter: blur(var(--blur-light));
+  backdrop-filter: blur(var(--blur-light));
+}
+
+/* 溯源：screenTitle（18px/bold/2）+ neonPurple。 */
+.chapters-title {
+  color: var(--neon-purple);
+  font-size: 36rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+}
+
+.sort-button {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 16rpx 20rpx;
+}
+
+/* 溯源：chapter_list_screen.dart iconXS=16dp / bodySmall=13dp/whiteDim。 */
+.sort-arrow {
+  color: var(--white-dim);
+  font-size: 32rpx;
+  line-height: 1;
+}
+
+.sort-label {
+  margin-left: 6rpx;
+  color: var(--white-dim);
+  font-size: 26rpx;
+}
+
+.close-button {
+  width: 80rpx;
+  color: var(--white-dim);
+  font-size: 48rpx;
+  font-weight: 300;
+  line-height: 1;
+  text-align: center;
+}
+
+/* 溯源：chapter_list_screen.dart _buildStats（spacingS 上下 / spacingM 左右）。 */
+.chapters-stats {
+  padding: 16rpx 32rpx;
+  flex: none;
+  background-color: var(--panel-bg);
+  border-bottom: var(--border-thin) solid var(--white-faint);
+}
+
+/* 溯源：CyberTextStyles.caption（12px/whiteDim）。 */
+.stats-text {
+  color: var(--white-dim);
+  font-size: 24rpx;
+}
+
+/* 溯源：ListView itemExtent=headerHeight=56dp。 */
+.chapter-scroll {
+  height: 0;
+  flex: 1;
+}
+
+.chapter-list {
+  padding: 16rpx 0 0;
+}
+
+.chapter-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 112rpx;
+  padding: 0 32rpx;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* 溯源：active 行 neonPink alpha 0.1。 */
+.chapter-item.is-active::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-color: var(--neon-pink);
+  content: '';
+  opacity: 0.1;
+}
+
+/* 溯源：whiteFaint alpha 0.4 底部分隔线。 */
+.chapter-item::after {
+  position: absolute;
+  right: 32rpx;
+  bottom: 0;
+  left: 32rpx;
+  height: 1rpx;
+  background-color: var(--white-faint);
+  content: '';
+  opacity: 0.4;
+}
+
+.chapter-leading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44rpx;
+  flex: none;
+}
+
+/* 溯源：chapter_list_screen.dart active 行 Icons.play_arrow（18dp/neonPink）。 */
+.active-play {
+  color: var(--neon-pink);
+  font-size: 36rpx;
+  line-height: 1;
+}
+
+/* 溯源：statusDotSize=6dp，未读 whiteSubtle / 已读 whiteMuted。 */
+.chapter-dot {
+  width: 12rpx;
+  height: 12rpx;
+  background-color: var(--white-subtle);
+  border-radius: 50%;
+}
+
+.chapter-item.is-read .chapter-dot {
+  background-color: var(--white-muted);
+}
+
+.chapter-title {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--white-dim);
+  font-size: 28rpx;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 溯源：tileTitle active neonPink + bold；已读 whiteMuted。 */
+.chapter-title.is-active {
+  color: var(--neon-pink);
+  font-weight: 700;
+}
+
+.chapter-title.is-read {
+  color: var(--white-muted);
+}
+
+.chapters-bottom-space {
+  height: calc(env(safe-area-inset-bottom) + 16rpx);
+}
+
+/* 溯源：chapter_list_screen.dart 空态 labelMedium（14px/whiteDim）。 */
+.empty-state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-text {
+  color: var(--white-dim);
+  font-size: 28rpx;
+}

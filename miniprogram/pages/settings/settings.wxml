@@ -1,0 +1,127 @@
+<view class="settings-page">
+  <view class="page-title">{{screenTitle}}</view>
+
+  <view class="section">
+    <view class="section-title">{{ttsSectionTitle}}</view>
+    <view class="row">
+      <view class="row-main">
+        <view class="row-title">{{autoReadTitle}}</view>
+        <view class="row-subtitle">{{autoReadSubtitle}}</view>
+      </view>
+      <switch checked="{{storyTts}}" bindchange="onAutoReadChange" color="#00FF41" />
+    </view>
+    <view class="row">
+      <view class="row-main">
+        <view class="row-title">{{voiceLabel}}</view>
+        <picker range="{{voiceNames}}" value="{{voiceIndex}}" bindchange="onVoiceChange">
+          <view class="picker-value">{{voiceNames[voiceIndex]}}</view>
+        </picker>
+        <view class="row-subtitle">{{voiceHint}}</view>
+      </view>
+    </view>
+    <view class="row" bindtap="onTestTts">
+      <view class="row-main">
+        <view class="row-title row-accent">{{isTesting ? ttsTestingLabel : ttsTestButtonLabel}}</view>
+      </view>
+      <view class="row-arrow">▸</view>
+    </view>
+  </view>
+
+  <!-- 溯源：settings_screen.dart:144-177 环境氛围组。
+       平台差异：switch 原生 color 属性不读取 CSS 变量，取 app.wxss 中
+       neonPurple Token 的同值 #8B5CF6。 -->
+  <view class="section">
+    <view class="section-title">{{ambientSectionTitle}}</view>
+    <view class="row">
+      <view class="row-main">
+        <view class="row-title">{{ambientSoundTitle}}</view>
+        <view class="row-subtitle">{{ambientSoundSubtitle}}</view>
+      </view>
+      <switch
+        checked="{{ambientEnabled}}"
+        bindchange="onAmbientToggle"
+        color="#8B5CF6"
+      />
+    </view>
+
+    <block wx:if="{{ambientEnabled}}">
+      <view class="field-label">{{ambientStyleLabel}}</view>
+      <view class="choice-group">
+        <view
+          wx:for="{{ambientStyles}}"
+          wx:key="value"
+          class="choice-item {{ambientStyle === item.value ? 'is-selected' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="onAmbientStyleTap"
+        >{{item.label}}</view>
+      </view>
+
+      <view class="field-label">{{ambientVolumeLabel}}</view>
+      <!-- 平台差异：Material volume_down 图标无内置字体，保留滑杆与百分比；
+           slider 原生属性不读取 CSS 变量，取 neonPurple / surface Token 同值。 -->
+      <view class="ambient-volume">
+        <slider
+          class="ambient-slider"
+          min="0"
+          max="1"
+          step="0.01"
+          value="{{ambientVol}}"
+          activeColor="#8B5CF6"
+          backgroundColor="#1A1B28"
+          block-color="#FFFFFF"
+          block-size="12"
+          bindchanging="onAmbientVolumeChanging"
+          bindchange="onAmbientVolumeChange"
+        />
+        <text class="volume-percent">{{ambientVolPercent}}</text>
+      </view>
+    </block>
+  </view>
+
+  <!-- 溯源：settings_screen.dart:179-197 省电管理组。 -->
+  <view class="section">
+    <view class="section-title">{{powerSectionTitle}}</view>
+    <view class="field-label">{{idleTimeoutLabel}}</view>
+    <view class="choice-group">
+      <view
+        wx:for="{{idleOptions}}"
+        wx:key="value"
+        class="choice-item {{idleTimeout === item.value ? 'is-selected' : ''}}"
+        data-value="{{item.value}}"
+        bindtap="onIdleTimeoutTap"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">{{soundSectionTitle}}</view>
+    <view class="row">
+      <view class="row-main">
+        <view class="row-title">{{mergeSoundTitle}}</view>
+        <view class="row-subtitle">{{mergeSoundSubtitle}}</view>
+      </view>
+      <switch checked="{{sound}}" bindchange="onSoundChange" color="#00FF41" />
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">{{cacheSectionTitle}}</view>
+    <view class="row">
+      <view class="row-main">
+        <view class="row-title">已缓存 {{cacheCount}} 条</view>
+        <view class="row-subtitle">占用 {{cacheSizeText}}，已听过的句子播放不再请求网络</view>
+      </view>
+      <view class="btn-danger" bindtap="onClearCache">清除</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">{{privacySectionTitle}}</view>
+    <view class="row" bindtap="onOpenPrivacy">
+      <view class="row-main">
+        <view class="row-title">{{privacyPolicyTitle}}</view>
+        <view class="row-subtitle">{{privacyPolicySubtitle}}</view>
+      </view>
+    </view>
+  </view>
+</view>

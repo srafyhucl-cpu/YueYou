@@ -1,0 +1,133 @@
+<!-- 阅读页。
+     溯源：对应 teleprompter_view.dart（KTV 提词器）+
+     cyber_player_console.dart（播放控制台）+ reading_home_screen.dart（状态标题/进度）。 -->
+<view class="reader-page" bindtouchstart="handleUserActivity">
+  <view class="ambient ambient-cyan"></view>
+  <view class="ambient ambient-purple"></view>
+
+  <view class="reader-shell">
+    <!-- 顶部玻璃工具栏。
+         溯源：dashboard_screen.dart _buildTopNavigation 的毛玻璃胶囊。 -->
+    <view class="top-bar">
+      <view
+        wx:if="{{canGoBack}}"
+        class="nav-back"
+        bindtap="handleBack"
+        aria-role="button"
+        aria-label="返回"
+      >‹</view>
+      <view class="nav-copy">
+        <text class="nav-title">听读</text>
+        <text class="nav-subtitle">{{bookTitle}} · {{chapterTitle}}</text>
+      </view>
+      <view class="nav-action" bindtap="handleOpenChapters">目录</view>
+    </view>
+
+    <!-- 阅读上下文与进度。
+         溯源：reading_home_screen.dart _buildBookView。 -->
+    <view class="reader-head">
+      <text class="status-label">{{statusLabel}}</text>
+      <text class="book-title">{{bookTitle}}</text>
+      <text class="chapter-copy">{{chapterTitle}}</text>
+      <view class="progress-track">
+        <view class="progress-fill" style="width: {{progressWidth}}%;"></view>
+      </view>
+      <text class="progress-copy">{{progressPercent}}% 已读</text>
+    </view>
+
+    <!-- KTV 提词器。
+         溯源：teleprompter_view.dart 的 46dp 高度、中心读取线、两端渐隐与逐字双轨。 -->
+    <view class="teleprompter-shell {{isPlaying ? 'is-playing' : ''}}">
+      <view class="teleprompter-border"></view>
+
+      <view
+        wx:if="{{chapterLoadState === 'error'}}"
+        class="chapter-error-overlay"
+        bindtap="handleRetryChapter"
+      >
+        <view class="chapter-error-content">
+          <text class="chapter-error-title">云端卷宗同步失败</text>
+          <text class="chapter-error-hint">[ 点击重试 ]</text>
+        </view>
+      </view>
+
+      <view wx:elif="{{showPlaceholder}}" class="teleprompter-placeholder">
+        <text class="teleprompter-placeholder-text">{{placeholderText}}</text>
+      </view>
+
+      <view wx:elif="{{showSkeleton}}" class="teleprompter-skeleton">
+        <view class="skeleton-base"></view>
+        <view class="skeleton-shimmer"></view>
+      </view>
+
+      <block wx:else>
+        <scroll-view
+          class="ktv-scroll"
+          scroll-x="{{true}}"
+          enhanced="{{true}}"
+          enable-flex="{{true}}"
+          bounces="{{false}}"
+          show-scrollbar="{{false}}"
+          scroll-left="{{teleprompterScroll}}"
+        >
+          <view class="ktv-track">
+            <text class="ktv-text"><text class="ktv-read">{{readPart}}</text><text class="ktv-unread {{isPlaying ? 'is-playing' : ''}}">{{unreadPart}}</text></text>
+          </view>
+        </scroll-view>
+
+        <!-- 隐藏量具：用已读样式测量整句宽度，等价 TextPainter.layout。
+             溯源：teleprompter_view.dart _onSentenceChanged。 -->
+        <text class="ktv-measure ktv-text ktv-read">{{teleprompterText}}</text>
+
+        <view wx:if="{{isPlaying}}" class="center-caret"></view>
+        <view class="teleprompter-mask teleprompter-mask-left"></view>
+        <view class="teleprompter-mask teleprompter-mask-right"></view>
+      </block>
+    </view>
+
+    <!-- 播放控制台。
+         溯源：cyber_player_console.dart 的毛玻璃灵动岛、渐变播放键、声纹与倍速胶囊。 -->
+    <view class="player-console">
+      <view class="waveform {{isPlaying ? 'is-active' : ''}}">
+        <view class="wave-bar"></view>
+        <view class="wave-bar"></view>
+        <view class="wave-bar"></view>
+        <view class="wave-bar"></view>
+        <view class="wave-bar"></view>
+      </view>
+
+      <view class="play-button" bindtap="handlePlayTap" aria-role="button" aria-label="播放或暂停">
+        <view wx:if="{{isActive}}" class="pause-icon">
+          <view class="pause-bar"></view>
+          <view class="pause-bar"></view>
+        </view>
+        <view wx:else class="play-icon"></view>
+      </view>
+
+      <view class="console-copy">
+        <text class="console-book">《{{bookTitle}}》</text>
+        <text class="console-chapter">{{chapterTitle}}</text>
+      </view>
+
+      <view class="speed-capsule" bindtap="handleSpeedTap" aria-role="button" aria-label="切换倍速">{{playbackRateLabel}}</view>
+    </view>
+  </view>
+
+  <!-- 平台硬约束：无系统 TTS 时用自定义节点模拟 CyberToast 青色提示。
+       溯源：cyber_toast.dart 的毛玻璃、青色边框、XIAOYO 标签与 2.5s 时长。 -->
+  <view
+    wx:if="{{toastVisible}}"
+    class="cyber-toast"
+    catchtap="handleDismissToast"
+  >
+    <view class="toast-avatar">
+      <text class="toast-avatar-mark">X</text>
+    </view>
+    <view class="toast-copy">
+      <text class="toast-brand">XIAOYO</text>
+      <text class="toast-message">{{toastMessage}}</text>
+    </view>
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>
