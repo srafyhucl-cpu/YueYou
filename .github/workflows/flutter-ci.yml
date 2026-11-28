@@ -23,8 +23,8 @@ jobs:
       - name: 配置 Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          cache: true # 启用 Flutter SDK 缓存
+          flutter-version: '3.41.7'
+          cache: true # 固定发布基线版本，避免 stable 漂移引入无关告警
 
       - name: 获取依赖
         run: flutter pub get
@@ -494,7 +494,7 @@ jobs:
       - name: 配置 Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.41.7'
           cache: true
 
       - name: 获取依赖

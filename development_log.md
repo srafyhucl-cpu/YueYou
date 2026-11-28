@@ -10,6 +10,7 @@
   - 微信小程序代码与测试封存到干净归档分支 `archive/miniprogram-2026-11`（提交 `3febbd6`），不进入发布线。
   - 本次未合并、未删除 `codex/prod-03-a-tts-guard`；该分支包含旧签名泄露历史，后续只允许选择性迁移。
   - **同步**：将 `yueyou_test` 快进合并到 `main`，默认分支与集成分支保持同一提交，不产生 merge commit。
+  - **CI**：将 GitHub Actions 的 Flutter SDK 从漂移的 `stable` 固定为 `3.41.7`，与当前发布基线一致，避免 Flutter 3.47 的 `material.dart` 弃用告警阻断 CI。
   - **验证**：22 个 Markdown 文件相对链接 0 断链；`markdownlint-cli2` 0 issues；`git diff --check` 通过。仅文档变更，未重跑 Flutter/Go 测试。
 
 ## **2026-07-12**
