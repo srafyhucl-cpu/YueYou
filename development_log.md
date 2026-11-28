@@ -1,5 +1,16 @@
 # 阅游 (YueYou) - 开发日志
 
+## **2026-11-29**
+
+- **文档(repo): 整理分支与文档状态**：
+  - 确认 `yueyou_test` 为 `v1.1.3+5` 发布与集成分支，`main` 为较旧的 `v1.1.1+3`。
+  - 新增 `docs/BRANCH_STATUS.md`、`docs/README.md` 和 `AGENTS.md`，统一发布线、探索线与归档线口径。
+  - 将 XIAOYO IP 圣经与代码资产盘点摘录到 `docs/experiments/xiaoyo/`，明确未进入发布线。
+  - 将 `task.md` 移至 `docs/historical/task.md`，修正贡献指南断链、Go 版本、质量门禁、市场包名和热更新状态。
+  - 微信小程序代码与测试封存到干净归档分支 `archive/miniprogram-2026-11`（提交 `3febbd6`），不进入发布线。
+  - 本次未合并、未删除 `codex/prod-03-a-tts-guard`；该分支包含旧签名泄露历史，后续只允许选择性迁移。
+  - **验证**：22 个 Markdown 文件相对链接 0 断链；`markdownlint-cli2` 0 issues；`git diff --check` 通过。仅文档变更，未重跑 Flutter/Go 测试。
+
 ## **2026-07-12**
 
 - **发布治理(版本一致性准备)**：
@@ -194,7 +205,7 @@
   - GitHub production Secrets、远端 release artifact 和 OSS 控制台规则仍未取得外部证据。
 
 - **部署(server): 完成 Go 服务端、公网反代与 OSS 生命周期治理**：
-  - 当前提交交叉编译后部署至 `47.94.102.250`，`yueyou.service` active；保留旧二进制备份以便回滚。
+  - 当前提交交叉编译后部署至 `<生产服务器>`，`yueyou.service` active；保留旧二进制备份以便回滚。
   - 为 `hclstudio.cn` 签发独立 Let's Encrypt 证书，新增 `deploy/nginx/yueyou-hclstudio.conf`，
     Nginx 校验和 reload 通过。
   - 公网 `/health`、`/ready`、`/privacy`、书籍目录接口均返回 200，修复域名误路由到其他服务的问题。
@@ -1303,7 +1314,7 @@
   - **文档鉴别材料图文化**：精修《设计与使用说明书》措辞，补入总体关系图、启动流程、导入流程、TTS流程，并将 `docs/copyright/screenshots/` 中的真实截图直接嵌入文档与 PDF；更新后的 `阅游V1.1.0.pdf` 为 15 页。
   - **设置页隐私入口**：设置页新增“隐私与合规 / 隐私政策”入口，使用 `AppInfoConfig.privacyPolicyUrl` 打开正式隐私政策；设置页 UI 文案集中迁移至 `SettingsTexts`。
   - **软著源代码 PDF**：`generate_source_pdf.py` 纳入 `server/` Go 后端代码，与 `lib/` Flutter 端代码共同生成 60 页 `源代码.pdf`，覆盖 App 与服务端核心实现。
-  - **服务端部署**：交叉编译 Linux amd64 二进制并部署至 `47.94.102.250:/www/wwwroot/yueyou/yueyou-server`，重启 `yueyou.service` 成功；公网验证 `https://hclstudio.cn/privacy` 与 `https://hclstudio.cn/api/v1/book/catalog?bookId=xiyouji` 均返回 200。
+  - **服务端部署**：交叉编译 Linux amd64 二进制并部署至 `<生产服务器>:/www/wwwroot/yueyou/yueyou-server`，重启 `yueyou.service` 成功；公网验证 `https://hclstudio.cn/privacy` 与 `https://hclstudio.cn/api/v1/book/catalog?bookId=xiyouji` 均返回 200。
   - **服务端零警告**：`server/main.go` 设置 `gin.ReleaseMode` 并调用 `SetTrustedProxies(nil)`，消除 Gin trusted proxies 与 debug mode 运行警告。
   - **公开信息收口**：根据用户提供信息补全著作权人/申请人/运营主体/联系邮箱，清除公开文件中的待填项；正式隐私政策地址切换为 `https://hclstudio.cn/privacy`。
   - **隐私政策自有页面**：新增 `server/handler_privacy.go` 与 `/privacy` 路由，提供无需登录、可公开访问的 HTML 隐私政策页，腾讯文档仅作为临时备份参考。

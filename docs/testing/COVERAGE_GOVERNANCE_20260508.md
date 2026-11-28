@@ -2,6 +2,8 @@
 
 **生成日期**: 2026-05-08 | **版本**: v1.0 | **维护**: AI 工程师 + 项目负责人共维
 
+> 历史快照：文中覆盖率和“CI 待落地”状态只代表 2026-05-08。当前门禁以 `README.md` 和 `.github/workflows/flutter-ci.yml` 为准。
+>
 > 本文档是阅游项目对齐**互联网大厂客户端正式发版标准**的覆盖率治理纲领，包含：当前差距分析、强制门禁规则、分阶段达标路线图、可粘贴的验收命令集，以及配套的工具链支撑。
 
 ## 一、强制标准（不达标禁止合并 / 禁止发版）
@@ -114,6 +116,7 @@
 ### 4.2 待新增的 `scripts/check_coverage_gate.py`（强制门禁脚本）
 
 > **本文档发布后由维护者实现**。脚本契约：
+>
 > - 解析 `coverage/lcov.info`
 > - 校验全仓 ≥ `--overall` 阈值
 > - 校验核心文件清单（`tts_audio_notifier.dart` / `tts_engine_service.dart` / `reader_provider.dart` / `game_provider.dart` / `storage_service.dart`）每个 ≥ `--core` 阈值

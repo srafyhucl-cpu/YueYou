@@ -3,6 +3,10 @@
 **赛博朋克风格的沉浸式小说听读器 + 2048 游戏**  
 版本 `v1.1.3` · Flutter 3.x / Dart 3.x · 跨平台（Android / iOS / Windows / macOS / Linux / Web）
 
+> **仓库状态（2026-11-29）**：发布与集成分支为 `yueyou_test`（`v1.1.3+5`）；`main` 是较旧分支；`codex/prod-03-a-tts-guard` 为历史探索线，暂不合并、暂不关闭。详见 [`docs/BRANCH_STATUS.md`](docs/BRANCH_STATUS.md)。
+>
+> 发布验证目前以 Android arm64 为主；其他平台保留工程结构，未声明同等发布质量。
+
 [![Flutter CI](https://github.com/srafyhucl-cpu/YueYou/actions/workflows/flutter-ci.yml/badge.svg)](https://github.com/srafyhucl-cpu/YueYou/actions/workflows/flutter-ci.yml)
 
 ---
@@ -74,7 +78,7 @@
 - **沉浸式反馈系统**：`CyberToast` 深度集成 XIAOYO 吉祥物 PFP，将系统通知转化为拟人化对话气泡，强化赛博朋克极客交互氛围。
 - **毛玻璃弹窗**：`CyberModal` + `BackdropFilter`，支持 `barrierDismissible` 控制。
 - **交互式设计预览**：`docs/ui-demo/` 提供基于当前 Flutter 页面结构的 UI 设计系统 Demo，可用于回迁前验证主仪表盘、书架、章节、设置与 TTS 控制台视觉方向。
-- **崩溃监控锚点**：`CyberLogger` 挂接 `FlutterError.onError` + `PlatformDispatcher.instance.onError`，预留 Sentry/Crashlytics 接入位。
+- **崩溃监控**：`CyberLogger` 挂接 `FlutterError.onError` + `PlatformDispatcher.instance.onError`，已接入 Sentry；隐私同意后初始化，撤回授权时关闭会话。
 
 ---
 
@@ -82,9 +86,8 @@
 
 | 功能 | 文件 | 状态 |
 | :--- | :--- | :--- |
-| XIAOYO Rive 动画版 | `board_mascot_rive.dart` + `assets/rive/xiaoyo.riv` | Rive 文件已就位，UI 接入中 |
-| 崩溃上报（Sentry/Crashlytics） | `core/utils/cyber_logger.dart` | 同意隐私政策后初始化，撤回授权时关闭会话 |
-| 热更新版本检查 | `DashboardScreen._checkAppUpdates()` | 存根已注册，V1.1 实现 |
+| XIAOYO Rive 动画版 | `board_mascot_rive.dart` + `assets/rive/xiaoyo.riv` | 社区素材仅用于兼容核对，禁止商用；原创母版未定稿 |
+| 热更新版本检查 | `features/update/services/update_service.dart` | 已实现 HTTP 版本检测；需配置 `UPDATE_API_URL`，未配置时静默跳过 |
 
 ---
 
@@ -213,7 +216,7 @@ UI (Consumer / context.watch)
 ### 环境要求
 
 - Flutter SDK ≥ 3.41.0
-- Dart SDK ≥ 3.5.0
+- Dart SDK ≥ 3.11.0（与 `pubspec.lock` 一致）
 
 ### 安装依赖
 
@@ -296,7 +299,7 @@ dart scripts/ai_code_checker.dart
 flutter test --concurrency=1
 ```
 
-当前覆盖 **697 个通过用例**（另有 4 个已登记跳过项），涵盖 `GameProvider`、`TtsEngineService`（含降级）、`TextParser`、`BookshelfProvider`、`ReaderProvider`、`FileImportService`、`StorageService` 和服务端契约等核心模块。
+截至 `v1.1.3+5` 基线记录为 **697 个通过用例**（另有 4 个已登记跳过项；最新数量以 CI 为准），涵盖 `GameProvider`、`TtsEngineService`（含降级）、`TextParser`、`BookshelfProvider`、`ReaderProvider`、`FileImportService`、`StorageService` 和服务端契约等核心模块。
 
 ### 生成覆盖率报告
 
@@ -346,7 +349,8 @@ TTS 服务器地址通过 `--dart-define` 编译期注入，**代码中严禁硬
 
 | 变量 | 说明 | 默认值 |
 | :--- | :--- | :--- |
-| `MARKET_DOWNLOAD_URL` | 版本更新弹窗跳转的应用市场地址 | `https://play.google.com/store/apps/details?id=com.yueyou.app` |
+| `MARKET_DOWNLOAD_URL` | 版本更新弹窗跳转的应用市场地址 | `https://play.google.com/store/apps/details?id=cn.hclstudio.yueyou` |
+| `UPDATE_API_URL` | 版本检测接口；空值时跳过检测 | 空 |
 
 ### 服务端 TTS 安全配置
 

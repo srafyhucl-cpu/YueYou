@@ -1,6 +1,6 @@
 # 阅游 (YueYou) - 极客开发手册
 
-本项目是一个赛博朋克风格的沉浸式小说听读器与 2048 益智游戏的融合体。我们的核心目标是在极致的视觉表现力下，通过高效的架构设计确保高频交互与复杂动画的丝滑并存（60FPS+）。
+发布线 `yueyou_test` 当前是赛博朋克风格的沉浸式小说听读器与 2048 益智游戏融合体，核心目标是在极致视觉表现力下，通过高效架构确保高频交互与复杂动画丝滑并存（60FPS+）。XIAOYO 陪伴方向仅作为探索资料保留，尚未进入发布线；分支边界见 `docs/BRANCH_STATUS.md`。
 
 ## 👤 角色定义
 
@@ -18,7 +18,7 @@
 - **状态层**：flutter_riverpod (ChangeNotifierProvider + NotifierProvider + ProviderScope)
 - **持久化**：SharedPreferences (小数据) / path_provider (大文件)
 - **音频/动效**：audioplayers (TTS流) / Rive 0.13.x (赛博吉祥物)
-- **后端**：Go 1.21+ (TTS 业务分发) / 阿里云 OSS/CDN
+- **后端**：Go 1.25.0 (TTS 业务分发) / 阿里云 OSS/CDN
 
 ## 🏗 架构规范 (Feature-Driven Clean Architecture)
 
@@ -110,17 +110,20 @@
   # 1. 本地交叉编译（在 server/ 目录执行）
   $env:GOOS="linux"; $env:GOARCH="amd64"; go build -o yueyou-server .
   # 2. 上传二进制到服务器
-  # 3. 服务器重启服务
-  systemctl restart yueyou
+  scp .\yueyou-server root@<生产服务器>:/www/wwwroot/yueyou/yueyou-server
+  # 3. 服务器重启服务并检查状态
+  ssh root@<生产服务器> "systemctl restart yueyou && systemctl is-active yueyou"
   ```
 
 ## 🔍 质量门禁（每次变更必须通过）
 
 ```bash
 flutter analyze          # 零错误零警告（控制台完全清洁）
+dart analyze test        # 测试代码静态分析通过
 flutter test --concurrency=1  # 全量测试通过
+python scripts/check_coverage_gate.py --overall 80 --core 90  # 覆盖率门禁通过
 dart scripts/ai_code_checker.dart  # AI 工程门禁通过
-cd server && go vet ./... && go build ./...  # 服务端编译通过
+cd server && go test ./... && go test -race ./... && go vet ./... && go build ./...  # 服务端测试与编译通过
 ```
 
 ### 自动化检查清单

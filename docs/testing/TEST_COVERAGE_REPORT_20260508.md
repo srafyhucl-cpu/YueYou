@@ -2,6 +2,8 @@
 
 **生成日期**: 2026-05-08 | **基线 commit**: `ab77f92` (`origin/yueyou_test`)
 
+> 历史快照：本报告数据只代表 2026-05-08，不代表当前发布线覆盖率。
+>
 > 数据生成命令：`flutter test --coverage` → `python scripts/parse_lcov.py`
 >
 > 全量结果原始数据：`coverage/coverage_summary.txt`

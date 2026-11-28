@@ -52,7 +52,7 @@ dart_defines.json
 # 内部开发笔记（可能含服务器 IP 等敏感信息）
 handoff_status.md
 
-# Android NDK/CMake ��������
+# Android NDK/CMake 构建目录
 android/app/.cxx/
 android/build/
 
@@ -87,3 +87,10 @@ books/generate_chapter_audio.py
 
 # 测试覆盖率产物（每次 flutter test --coverage 都会重新生成）
 coverage/
+
+# 私密会话恢复备份（可能包含个人动机和未公开讨论）
+session-recovery-*.md
+
+# 本地分析与数据库产物
+analyze_output.txt
+data/*.db
