@@ -483,7 +483,7 @@ jobs:
           echo "## ✅ 核心文件门禁已由统一脚本完成" >> $GITHUB_STEP_SUMMARY
 
       - name: 发布覆盖率评论
-        uses: thollander/actions-comment-pull-request@v2
+        uses: thollander/actions-comment-pull-request@v3
         if: github.event_name == 'pull_request'
         with:
           message: |
