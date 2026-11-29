@@ -16,7 +16,8 @@
   - 增加 `.github/dependabot.yml`，将 Go 扫描目录固定为 `/server`，并纳入 Pub 与 GitHub Actions 更新。
   - Release APK job 固定 Temurin JDK 17，避免 runner 默认 Java 25 与 Gradle 8.13 不兼容。
 - **验证**：Go 44 项测试、vet、build、`govulncheck` 通过；Flutter 706 passed / 4 skipped / 0 failed；整体覆盖率 80.79%，核心文件全部 ≥90%；`flutter analyze`、`dart analyze test`、AI 门禁通过。
-- **部署(server)**：新版二进制已部署到 `hclstudio.cn` 并重启 `yueyou.service`，SHA-256 为 `a45015c7d8485c821923fb572557bac506152168e686ccb03a8c0e3709c16357`。`/ready` 200；第 1、50、100 章签名 GET 200；裸 OSS 403；日志无签名 URL。Android 真机 G1 因本机无连接设备仍待执行。
+- **部署(server)**：新版二进制已部署到 `hclstudio.cn` 并重启 `yueyou.service`，SHA-256 为 `a45015c7d8485c821923fb572557bac506152168e686ccb03a8c0e3709c16357`。`/ready` 200；100/100 章签名 GET 200；裸 OSS 403；日志无签名 URL。Android 真机 G1 因本机无连接设备仍待执行。
+- **发布(release)**：`v1.1.4+6` arm64 Release APK 构建通过（Run `46288026653`），SHA-256 为 `8a36d166a26137a4225320b8e07cb2d408959ae73475d8840a591db290e9d362`；包名与版本号核验通过。
 
 ## **2026-11-29**
 
