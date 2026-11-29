@@ -13,6 +13,12 @@
   - **CI**：将 GitHub Actions 的 Flutter SDK 从漂移的 `stable` 固定为 `3.41.7`，与当前发布基线一致，避免 Flutter 3.47 的 `material.dart` 弃用告警阻断 CI；修正覆盖率脚本帮助文本中未转义的 `%`，兼容 Python 3.14 `argparse`。
   - **验证**：22 个 Markdown 文件相对链接 0 断链；`markdownlint-cli2` 0 issues；`git diff --check` 通过。仅文档变更，未重跑 Flutter/Go 测试。
 
+- **安全(server): 修复 Go 依赖与标准库漏洞**：
+  - 将 `x/crypto` 升至 `v0.59.0`、`x/net` 升至 `v0.62.0`、`x/text` 升至 `v0.44.0`、`protobuf` 升至 `v1.33.0`，并同步 `x/sys`、`x/term`。
+  - Go 基线升至 `1.26.0`，工具链固定 `1.26.11`；CI 增加 `setup-go` 与 `govulncheck v1.8.0` 门禁。
+  - 验证：`go test ./...`（26 项）、`go vet ./...`、`go build ./...`、`go mod verify` 通过；`govulncheck` 返回 `No vulnerabilities found`。Windows 本机无 gcc，race 测试由 Linux CI 覆盖。
+  - **验证(flutter): 修复本机 shader 缓存并完成全量回归**：`flutter precache --force --windows --universal` 恢复缺失的 `windows-x64/shader_lib`；`flutter analyze`、`dart analyze test` 均无问题；`flutter test --concurrency=1` 为 704 passed / 4 skipped / 0 failed。
+
 ## **2026-07-12**
 
 - **发布治理(版本一致性准备)**：

@@ -18,7 +18,7 @@
 - **状态层**：flutter_riverpod (ChangeNotifierProvider + NotifierProvider + ProviderScope)
 - **持久化**：SharedPreferences (小数据) / path_provider (大文件)
 - **音频/动效**：audioplayers (TTS流) / Rive 0.13.x (赛博吉祥物)
-- **后端**：Go 1.25.0 (TTS 业务分发) / 阿里云 OSS/CDN
+- **后端**：Go 1.26.0+（工具链固定 1.26.11，TTS 业务分发） / 阿里云 OSS/CDN
 
 ## 🏗 架构规范 (Feature-Driven Clean Architecture)
 
@@ -124,6 +124,7 @@ flutter test --concurrency=1  # 全量测试通过
 python scripts/check_coverage_gate.py --overall 80 --core 90  # 覆盖率门禁通过
 dart scripts/ai_code_checker.dart  # AI 工程门禁通过
 cd server && go test ./... && go test -race ./... && go vet ./... && go build ./...  # 服务端测试与编译通过
+cd server && go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...  # 服务端漏洞扫描通过
 ```
 
 ### 自动化检查清单
