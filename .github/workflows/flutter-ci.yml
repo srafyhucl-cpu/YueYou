@@ -263,7 +263,7 @@ jobs:
           exit "$gate_status"
 
       - name: 设置 .NET Core (ReportGenerator 依赖项)
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.x
 
