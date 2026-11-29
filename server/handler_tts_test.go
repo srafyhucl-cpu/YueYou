@@ -24,6 +24,7 @@ type fakeTTSStore struct {
 	readyErr error
 	putErr   error
 	signErr  error
+	signURL  string
 }
 
 type fakeTTSClock struct {
@@ -33,15 +34,21 @@ type fakeTTSClock struct {
 type fakeTTSRateLimitStore struct {
 	values map[string]rateWindow
 	sets   int
+	prunes int
 }
 
 func (s *fakeTTSRateLimitStore) Get(key string) rateWindow {
 	return s.values[key]
 }
 
-func (s *fakeTTSRateLimitStore) Set(key string, value rateWindow) {
+func (s *fakeTTSRateLimitStore) Set(key string, value rateWindow) bool {
 	s.sets++
 	s.values[key] = value
+	return true
+}
+
+func (s *fakeTTSRateLimitStore) Prune(time.Time) {
+	s.prunes++
 }
 
 func (c *fakeTTSClock) Now() time.Time {
@@ -71,6 +78,9 @@ func (s *fakeTTSStore) SignedGetURL(key string, ttl time.Duration) (string, erro
 	}
 	s.signKeys = append(s.signKeys, key)
 	s.signTTLs = append(s.signTTLs, ttl)
+	if s.signURL != "" {
+		return s.signURL, nil
+	}
 	return "https://oss.test/" + key + "?Expires=600&Signature=fake", nil
 }
 
@@ -94,6 +104,7 @@ func setupTTSTest(t *testing.T) (*gin.Engine, *fakeTTSStore, *fakeEdgeExecutor) 
 	oldStore := ttsStore
 	oldExecutor := ttsExecutor
 	oldEdgeReady := edgeTTSReady
+	oldBookReady := bookReadyCheck
 	oldLimiter := ttsLimiter
 	oldSem := edgeTtsSem
 	oldQueue := edgeTtsQueue
@@ -102,6 +113,7 @@ func setupTTSTest(t *testing.T) (*gin.Engine, *fakeTTSStore, *fakeEdgeExecutor) 
 
 	cfg.TTSObjectKeySecret = "unit-test-secret"
 	cfg.TTSSignedURLTTL = 10 * time.Minute
+	cfg.BookSignedURLTTL = 10 * time.Minute
 	cfg.TTSMaxBodyBytes = 16 * 1024
 	cfg.TTSIPLimitPerMin = 30
 	cfg.TTSIDLimitPerHour = 120
@@ -110,11 +122,14 @@ func setupTTSTest(t *testing.T) (*gin.Engine, *fakeTTSStore, *fakeEdgeExecutor) 
 	inflightKeys = map[string]chan struct{}{}
 	ttsLimiter = newTTSRateLimiter()
 
-	store := &fakeTTSStore{exists: map[string]bool{}}
+	store := &fakeTTSStore{exists: map[string]bool{
+		"books/xiyouji/001.txt": true,
+	}}
 	executor := &fakeEdgeExecutor{}
 	ttsStore = store
 	ttsExecutor = executor
 	edgeTTSReady = func() error { return nil }
+	bookReadyCheck = func(context.Context) error { return nil }
 
 	router := gin.New()
 	router.POST("/api/v1/tts", ttsHandler)
@@ -129,6 +144,7 @@ func setupTTSTest(t *testing.T) (*gin.Engine, *fakeTTSStore, *fakeEdgeExecutor) 
 		ttsStore = oldStore
 		ttsExecutor = oldExecutor
 		edgeTTSReady = oldEdgeReady
+		bookReadyCheck = oldBookReady
 		ttsLimiter = oldLimiter
 		edgeTtsSem = oldSem
 		edgeTtsQueue = oldQueue
@@ -374,7 +390,7 @@ func TestTTSHandlerClientCanceledWhileWaitingForQueue(t *testing.T) {
 }
 
 func TestBookAndPrivacyHandlers(t *testing.T) {
-	router, _, _ := setupTTSTest(t)
+	router, store, _ := setupTTSTest(t)
 
 	privacyReq := httptest.NewRequest(http.MethodGet, "/privacy", nil)
 	privacyW := httptest.NewRecorder()
@@ -414,8 +430,87 @@ func TestBookAndPrivacyHandlers(t *testing.T) {
 	if chapterW.Code != http.StatusOK {
 		t.Fatalf("chapter status = %d, want 200", chapterW.Code)
 	}
-	if !strings.Contains(chapterW.Body.String(), "/books/xiyouji/001.txt") {
-		t.Fatalf("chapter url unexpected: %s", chapterW.Body.String())
+	if !strings.Contains(chapterW.Body.String(), "/books/xiyouji/001.txt") ||
+		!strings.Contains(chapterW.Body.String(), "Expires=600") ||
+		!strings.Contains(chapterW.Body.String(), "Signature=fake") {
+		t.Fatalf("chapter url is not signed: %s", chapterW.Body.String())
+	}
+	if len(store.signKeys) != 1 || store.signKeys[0] != "books/xiyouji/001.txt" {
+		t.Fatalf("sign keys = %v, want [books/xiyouji/001.txt]", store.signKeys)
+	}
+	if len(store.signTTLs) != 1 || store.signTTLs[0] != cfg.BookSignedURLTTL {
+		t.Fatalf("sign TTLs = %v, want [%s]", store.signTTLs, cfg.BookSignedURLTTL)
+	}
+}
+
+func TestBookChapterObjectKeyUsesOneBasedPaddedFilename(t *testing.T) {
+	cases := map[int]string{
+		0:  "books/xiyouji/001.txt",
+		9:  "books/xiyouji/010.txt",
+		99: "books/xiyouji/100.txt",
+	}
+	for index, want := range cases {
+		if got := bookChapterObjectKey(index); got != want {
+			t.Fatalf("bookChapterObjectKey(%d) = %s, want %s", index, got, want)
+		}
+	}
+}
+
+func TestBookChapterHandlerDoesNotLogSignedURL(t *testing.T) {
+	router, _, _ := setupTTSTest(t)
+	var logs bytes.Buffer
+	log.SetOutput(&logs)
+
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/v1/book/chapter",
+		strings.NewReader(`{"bookId":"xiyouji","chapterIndex":0}`),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", w.Code, w.Body.String())
+	}
+	if strings.Contains(logs.String(), "Signature=") || strings.Contains(logs.String(), "Expires=") {
+		t.Fatalf("logs leaked signed url: %s", logs.String())
+	}
+}
+
+func TestBookChapterHandlerRejectsMissingChapter(t *testing.T) {
+	router, store, _ := setupTTSTest(t)
+	delete(store.exists, "books/xiyouji/001.txt")
+
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/v1/book/chapter",
+		strings.NewReader(`{"bookId":"xiyouji","chapterIndex":0}`),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404, body = %s", w.Code, w.Body.String())
+	}
+}
+
+func TestBookChapterHandlerHandlesSignFailure(t *testing.T) {
+	router, store, _ := setupTTSTest(t)
+	store.signErr = errors.New("sign failed")
+
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/v1/book/chapter",
+		strings.NewReader(`{"bookId":"xiyouji","chapterIndex":0}`),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500, body = %s", w.Code, w.Body.String())
 	}
 }
 
@@ -468,6 +563,14 @@ func TestHealthAndReadyHandlers(t *testing.T) {
 	}
 
 	store.readyErr = nil
+	bookReadyCheck = func(context.Context) error { return errors.New("chapter missing") }
+	failedChapterReadyW := httptest.NewRecorder()
+	router.ServeHTTP(failedChapterReadyW, readyReq)
+	if failedChapterReadyW.Code != http.StatusServiceUnavailable {
+		t.Fatalf("failed chapter ready status = %d", failedChapterReadyW.Code)
+	}
+
+	bookReadyCheck = func(context.Context) error { return nil }
 	edgeTTSReady = func() error { return errors.New("edge missing") }
 	failedEdgeReadyW := httptest.NewRecorder()
 	router.ServeHTTP(failedEdgeReadyW, readyReq)
@@ -551,6 +654,38 @@ func TestTTSHandlerClientCanceledWhileWaitingForInflight(t *testing.T) {
 	}
 	if executor.calls != 0 {
 		t.Fatalf("edge calls = %d, want 0", executor.calls)
+	}
+}
+
+func TestCheckBookChapterReadyWithClient(t *testing.T) {
+	cases := []struct {
+		name    string
+		status  int
+		body    string
+		wantErr bool
+	}{
+		{name: "签名 GET 成功", status: http.StatusOK, body: "第一回正文"},
+		{name: "私有对象拒绝", status: http.StatusForbidden, wantErr: true},
+		{name: "空对象拒绝", status: http.StatusOK, body: "", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("Range") != "bytes=0-0" {
+					t.Errorf("Range = %q, want bytes=0-0", r.Header.Get("Range"))
+				}
+				w.WriteHeader(tc.status)
+				_, _ = io.WriteString(w, tc.body)
+			}))
+			defer server.Close()
+
+			_, store, _ := setupTTSTest(t)
+			store.signURL = server.URL
+			err := checkBookChapterReadyWithClient(context.Background(), server.Client())
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("checkBookChapterReadyWithClient() error = %v, wantErr %v", err, tc.wantErr)
+			}
+		})
 	}
 }
 

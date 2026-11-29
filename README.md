@@ -1,9 +1,9 @@
 # 阅游 (YueYou)
 
 **赛博朋克风格的沉浸式小说听读器 + 2048 游戏**  
-版本 `v1.1.3` · Flutter 3.x / Dart 3.x · 跨平台（Android / iOS / Windows / macOS / Linux / Web）
+版本 `v1.1.4` · Flutter 3.x / Dart 3.x · 跨平台（Android / iOS / Windows / macOS / Linux / Web）
 
-> **仓库状态（2026-11-29）**：`main` 与 `yueyou_test` 已同步到 `v1.1.3+5`；`main` 是默认发布分支，`yueyou_test` 是集成分支。`codex/prod-03-a-tts-guard` 为历史探索线，暂不合并、暂不关闭。详见 [`docs/BRANCH_STATUS.md`](docs/BRANCH_STATUS.md)。
+> **仓库状态（2026-11-30）**：`main` 与 `yueyou_test` 已同步到 `v1.1.4+6`；`main` 是默认发布分支，`yueyou_test` 是集成分支。`codex/prod-03-a-tts-guard` 为历史探索线，暂不合并、暂不关闭。详见 [`docs/BRANCH_STATUS.md`](docs/BRANCH_STATUS.md)。
 >
 > 发布验证目前以 Android arm64 为主；其他平台保留工程结构，未声明同等发布质量。
 
@@ -274,7 +274,7 @@ flutter build apk --release \
   --split-per-abi \
   --dart-define=TTS_SERVER_URL=https://hclstudio.cn/api/v1/tts \
   --dart-define=BOOK_API_BASE=https://hclstudio.cn/api/v1 \
-  --dart-define=APP_VERSION=1.1.3
+  --dart-define=APP_VERSION=1.1.4
 ```
 
 服务端生产部署使用 `server/` 交叉编译为 Linux amd64，由 `yueyou.service` 托管；
@@ -299,7 +299,7 @@ dart scripts/ai_code_checker.dart
 flutter test --concurrency=1
 ```
 
-截至 2026-11-29 本地验证为 **704 个通过用例**（另有 4 个已登记跳过项；最新数量以 CI 为准），涵盖 `GameProvider`、`TtsEngineService`（含降级）、`TextParser`、`BookshelfProvider`、`ReaderProvider`、`FileImportService`、`StorageService` 和服务端契约等核心模块。
+截至 2026-11-30 本地验证为 **706 个通过用例**（另有 4 个已登记跳过项；最新数量以 CI 为准），涵盖 `GameProvider`、`TtsEngineService`（含降级）、`TextParser`、`BookshelfProvider`、`ReaderProvider`、`FileImportService`、`StorageService` 和服务端契约等核心模块。
 
 ### 生成覆盖率报告
 
@@ -320,6 +320,7 @@ genhtml coverage/lcov.info -o coverage/html
 - `flutter test --coverage --concurrency=1`
 - `python scripts/check_coverage_gate.py --overall 80 --core 90`
 - `cd server && go test ./... && go test -race ./... && go vet ./... && go build ./...`
+- `cd server && go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...`
 
 覆盖率文件 `coverage/lcov.info` 作为 Artifact 上传，任一分析、测试、覆盖率或服务端门禁失败都会阻断合并。
 手动触发 `workflow_dispatch` 时，CI 会额外构建 arm64 Release APK 并上传 APK 与 SHA-256。
@@ -360,18 +361,19 @@ TTS 服务器地址通过 `--dart-define` 编译期注入，**代码中严禁硬
 | `YUEYOU_OSS_SIGN_EP` | OSS 签名下载端点，必须客户端可访问 | `oss-cn-beijing.aliyuncs.com` |
 | `YUEYOU_TTS_OBJECT_SECRET` | TTS 临时对象键 HMAC 密钥 | 回退 `YUEYOU_AKSEC` |
 | `YUEYOU_TTS_SIGNED_URL_TTL_SECONDS` | TTS 签名下载 URL 有效期 | `600` |
+| `YUEYOU_BOOK_SIGNED_URL_TTL_SECONDS` | 书籍章节签名下载 URL 有效期 | `600` |
 | `YUEYOU_TTS_MAX_BODY_BYTES` | TTS POST 请求体字节上限 | `16384` |
 | `YUEYOU_TTS_IP_LIMIT_PER_MIN` | 单 IP 每分钟 TTS 请求上限 | `30` |
 | `YUEYOU_TTS_ID_LIMIT_PER_HOUR` | 单匿名安装 ID 每小时 TTS 请求上限 | `120` |
 
-> 客户端拿到 `url` 字段后，再通过 GET 请求从 OSS 下载音频文件存入本地缓存。**禁止将 POST 响应体直接保存为音频文件。**TTS 音频对象使用私有 ACL 和短效签名 URL；生产环境还必须为 `cache/tts/v2/` 配置 24 小时生命周期清理。
+> 客户端拿到 `url` 字段后，再通过 GET 请求从 OSS 下载音频文件存入本地缓存。**禁止将 POST 响应体直接保存为音频文件。**TTS 音频对象使用私有 ACL 和短效签名 URL；生产环境还必须为 `cache/tts/v2/` 配置 24 小时生命周期清理。书籍章节同样使用私有 ACL 和短效签名 URL，`/ready` 会真实 GET 第一章验证链路。
 
 ### 书籍接口
 
 | 接口 | 方法 | 说明 |
 | :--- | :--- | :--- |
 | `/api/v1/book/catalog?bookId=xiyouji` | GET | 返回书籍目录 JSON（100 章标题 + lineIndex） |
-| `/api/v1/book/chapter` | POST `{bookId, chapterIndex}` | 返回章节 OSS CDN URL，客户端再 GET 下载正文 |
+| `/api/v1/book/chapter` | POST `{bookId, chapterIndex}` | 返回章节私有 OSS 对象的短效签名 URL，客户端再 GET 下载正文 |
 
 ### TTS 核心参数（`TtsConfig`）
 

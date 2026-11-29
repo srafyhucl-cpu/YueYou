@@ -29,5 +29,9 @@ func readyHandler(c *gin.Context) {
 		fail(c, http.StatusServiceUnavailable, "TTS 执行器未就绪")
 		return
 	}
+	if err := bookReadyCheck(ctx); err != nil {
+		fail(c, http.StatusServiceUnavailable, "章节内容未就绪")
+		return
+	}
 	ok(c, gin.H{"status": "ready"})
 }

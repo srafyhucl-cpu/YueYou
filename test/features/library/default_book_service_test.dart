@@ -258,13 +258,17 @@ void main() {
           return http.Response(
             jsonEncode({
               'status': 'success',
-              'url': 'https://cdn.test/chapter_0.txt',
+              'url':
+                  'https://cdn.test/books/xiyouji/001.txt?Expires=600&Signature=fake',
             }),
             200,
             headers: {'Content-Type': 'application/json; charset=utf-8'},
           );
         }
-        // GET CDN：返回 UTF-8 字节
+        // GET 签名 URL：query 参数必须原样保留。
+        expect(req.url.path, '/books/xiyouji/001.txt');
+        expect(req.url.queryParameters['Expires'], '600');
+        expect(req.url.queryParameters['Signature'], 'fake');
         return http.Response.bytes(
           utf8.encode('章节正文：唐僧师徒西行'),
           200,
@@ -340,6 +344,27 @@ void main() {
       final text = await svc.fetchChapter(0);
       expect(text, isNull,
           reason: 'POST 成功但 CDN GET 404 必须返回 null（line 232-241）');
+    });
+
+    test('fetchChapter 签名 URL 返回 403 时安全降级为 null', () async {
+      final mock = MockClient((req) async {
+        if (req.method == 'POST') {
+          return http.Response(
+            jsonEncode({
+              'status': 'success',
+              'url':
+                  'https://cdn.test/books/xiyouji/001.txt?Expires=600&Signature=denied',
+            }),
+            200,
+            headers: {'Content-Type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('AccessDenied', 403);
+      });
+      final svc = DefaultBookService(httpClient: mock);
+
+      final text = await svc.fetchChapter(0);
+      expect(text, isNull, reason: '签名 URL 403 必须安全降级，不得抛出未捕获异常');
     });
 
     test('prefetchNextChapter 在 currentIndex+1 越界时早返不抛', () {

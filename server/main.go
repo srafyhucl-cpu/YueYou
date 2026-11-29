@@ -12,10 +12,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// configureTrustedProxies 只信任本机 Nginx 回环代理，避免反代后所有用户共享 127.0.0.1 限流额度。
+func configureTrustedProxies(r *gin.Engine) error {
+	return r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
+}
+
 func main() {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.Default()
-	if err := r.SetTrustedProxies(nil); err != nil {
+	if err := configureTrustedProxies(r); err != nil {
 		log.Fatal(err)
 	}
 

@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -15,6 +18,12 @@ var xiyoujiCatalogJSON []byte
 
 // xiyoujiTotalChapters 总章节数，与客户端 BookConstants.defaultTotalChapters 严格对齐。
 const xiyoujiTotalChapters = 100
+
+var bookReadyCheck = checkBookChapterReady
+
+func bookChapterObjectKey(chapterIndex int) string {
+	return fmt.Sprintf("books/xiyouji/%03d.txt", chapterIndex+1)
+}
 
 // bookCatalogHandler 返回西游记目录（章节标题列表）。
 //
@@ -35,7 +44,7 @@ func bookCatalogHandler(c *gin.Context) {
 //
 // POST /api/v1/book/chapter
 // 请求体：{"bookId":"xiyouji","chapterIndex":0}
-// 响应体：{"status":"success","url":"https://cdn.../books/chapters/xiyouji/001.txt"}
+// 响应体：{"status":"success","url":"https://oss.../books/xiyouji/001.txt?Expires=...&Signature=..."}
 //
 // 客户端收到 URL 后自行 GET 下载章节正文，与 TTS 分离下载完全对齐。
 func bookChapterHandler(c *gin.Context) {
@@ -56,14 +65,63 @@ func bookChapterHandler(c *gin.Context) {
 		return
 	}
 
-	// chapterIndex 0-based，OSS 文件名 1-based 三位补零
-	filename := fmt.Sprintf("%03d.txt", req.ChapterIndex+1)
-	url := fmt.Sprintf("%s/books/xiyouji/%s", cfg.OSSPub, filename)
+	if ttsStore == nil {
+		fail(c, http.StatusServiceUnavailable, "章节存储未就绪")
+		return
+	}
 
-	log.Printf("[Book] 派发章节: index=%d -> %s", req.ChapterIndex, url)
+	// chapterIndex 0-based，OSS 文件名 1-based 三位补零。
+	// 章节对象保持私有 ACL，客户端通过短效签名 URL 下载，避免公开桶 ACL 误配导致 403。
+	objectKey := bookChapterObjectKey(req.ChapterIndex)
+	if !ttsStore.Exists(objectKey) {
+		fail(c, http.StatusNotFound, "章节内容不存在")
+		return
+	}
+	url, err := ttsStore.SignedGetURL(objectKey, cfg.BookSignedURLTTL)
+	if err != nil {
+		log.Printf("[Book] 章节签名失败: index=%d error=%T", req.ChapterIndex, err)
+		fail(c, http.StatusInternalServerError, "章节下载地址生成失败")
+		return
+	}
+
+	// 签名 URL 包含临时凭据，不写入日志；只记录章节索引和对象键。
+	log.Printf("[Book] 派发章节: index=%d key=%s", req.ChapterIndex, objectKey)
 
 	ok(c, gin.H{
 		"status": "success",
 		"url":    url,
 	})
+}
+
+// checkBookChapterReady 通过真实签名 GET 验证核心章节链路，避免只检查目录或 OSS 标记。
+func checkBookChapterReady(ctx context.Context) error {
+	return checkBookChapterReadyWithClient(ctx, http.DefaultClient)
+}
+
+func checkBookChapterReadyWithClient(ctx context.Context, client *http.Client) error {
+	if ttsStore == nil {
+		return fmt.Errorf("oss store not initialized")
+	}
+	signedURL, err := ttsStore.SignedGetURL(bookChapterObjectKey(0), cfg.BookSignedURLTTL)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, signedURL, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Range", "bytes=0-0")
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
+		return fmt.Errorf("book chapter smoke status %d", resp.StatusCode)
+	}
+	var first [1]byte
+	if _, err := io.ReadFull(resp.Body, first[:]); err != nil {
+		return err
+	}
+	return nil
 }

@@ -1,4 +1,4 @@
 {
   "status": "success",
-  "url": "https://cdn.test/books/xiyouji/001.txt"
+  "url": "https://cdn.test/books/xiyouji/001.txt?Expires=600&Signature=fake"
 }

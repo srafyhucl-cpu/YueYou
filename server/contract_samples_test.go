@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -50,7 +51,14 @@ func TestSharedContractSamplesForBook(t *testing.T) {
 	if err := json.Unmarshal(readContractSample(t, "book_chapter_success.json"), &chapter); err != nil {
 		t.Fatalf("unmarshal book chapter: %v", err)
 	}
-	if chapter.Status != "success" || !strings.HasSuffix(chapter.URL, "/books/xiyouji/001.txt") {
+	parsedURL, err := url.Parse(chapter.URL)
+	if err != nil {
+		t.Fatalf("parse book chapter url: %v", err)
+	}
+	if chapter.Status != "success" ||
+		parsedURL.Path != "/books/xiyouji/001.txt" ||
+		parsedURL.Query().Get("Expires") == "" ||
+		parsedURL.Query().Get("Signature") == "" {
 		t.Fatalf("unexpected book chapter sample: %+v", chapter)
 	}
 

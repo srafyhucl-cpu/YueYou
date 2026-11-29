@@ -1,5 +1,21 @@
 # 阅游 (YueYou) - 开发日志
 
+## **2026-11-30**
+
+- **修复(book): 章节正文 403 与 readiness 盲区**：
+  - `bookChapterHandler` 改为返回私有 OSS 对象的短效签名 URL，新增 `YUEYOU_BOOK_SIGNED_URL_TTL_SECONDS`（默认 600 秒），不再拼接公网直链。
+  - `/ready` 新增真实签名 GET 冒烟，验证第一章可读且非空；目录正常但正文 403 时会返回 503。
+  - 签名 URL 不写入日志；共享契约样例与 Flutter 测试同步验证 `Expires`、`Signature` 和 403 降级。
+- **修复(server): 反代限流与无界缓存**：
+  - 只信任 `127.0.0.1`、`::1` 回环代理，恢复真实客户端 IP 限流；增加可信/不可信代理回归测试。
+  - TTS 限流表加入过期清理、每分钟扫描节流和 10000 key 容量上限；满容量对新键失败关闭，不淘汰活动窗口。
+  - OSS 存在性缓存改为 10 分钟 TTL + 10000 项 LRU，避免阳性结果永不过期和无界增长。
+- **修复(release): 市场链接与版本一致性**：
+  - 默认市场链接改为实际包名 `cn.hclstudio.yueyou`，商店文案与版本升至 `1.1.4+6`。
+  - README 补充 `govulncheck` 与章节签名配置，测试数量更新为 706。
+  - 增加 `.github/dependabot.yml`，将 Go 扫描目录固定为 `/server`，并纳入 Pub 与 GitHub Actions 更新。
+- **验证**：Go 44 项测试、vet、build、`govulncheck` 通过；Flutter 706 passed / 4 skipped / 0 failed；整体覆盖率 80.79%，核心文件全部 ≥90%；`flutter analyze`、`dart analyze test`、AI 门禁通过。生产部署与 Android 真机 G1 待执行。
+
 ## **2026-11-29**
 
 - **文档(repo): 整理分支与文档状态**：

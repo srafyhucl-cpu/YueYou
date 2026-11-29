@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"container/list"
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
@@ -318,14 +319,87 @@ func (realEdgeTTSExecutor) Synthesize(ctx context.Context, text string, voice st
 	return os.ReadFile(tmpPath)
 }
 
+const (
+	ossExistCacheTTL        = 10 * time.Minute
+	ossExistCacheMaxEntries = 10000
+)
+
+// ossExistCacheEntry 保存正向存在结果的过期时间。
+type ossExistCacheEntry struct {
+	key       string
+	expiresAt time.Time
+}
+
+// ossExistCache 只缓存“对象存在”的正向结果，并通过 TTL 与 LRU 容量上限防止无界增长。
+type ossExistCache struct {
+	mu      sync.Mutex
+	entries map[string]*list.Element
+	order   *list.List
+	now     func() time.Time
+}
+
+func newOSSExistCache(now func() time.Time) *ossExistCache {
+	if now == nil {
+		now = time.Now
+	}
+	return &ossExistCache{
+		entries: map[string]*list.Element{},
+		order:   list.New(),
+		now:     now,
+	}
+}
+
+func (c *ossExistCache) Load(key string) bool {
+	now := c.now()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	element, ok := c.entries[key]
+	if !ok {
+		return false
+	}
+	entry := element.Value.(*ossExistCacheEntry)
+	if !now.Before(entry.expiresAt) {
+		c.removeLocked(element)
+		return false
+	}
+	c.order.MoveToFront(element)
+	return true
+}
+
+func (c *ossExistCache) Store(key string) {
+	now := c.now()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if element, exists := c.entries[key]; exists {
+		entry := element.Value.(*ossExistCacheEntry)
+		entry.expiresAt = now.Add(ossExistCacheTTL)
+		c.order.MoveToFront(element)
+		return
+	}
+	if len(c.entries) >= ossExistCacheMaxEntries {
+		c.removeLocked(c.order.Back())
+	}
+	entry := &ossExistCacheEntry{key: key, expiresAt: now.Add(ossExistCacheTTL)}
+	c.entries[key] = c.order.PushFront(entry)
+}
+
+func (c *ossExistCache) removeLocked(element *list.Element) {
+	if element == nil {
+		return
+	}
+	entry := element.Value.(*ossExistCacheEntry)
+	delete(c.entries, entry.key)
+	c.order.Remove(element)
+}
+
 type ossTTSObjectStore struct {
 	uploadBucket *oss.Bucket
 	signBucket   *oss.Bucket
-	existCache   sync.Map
+	existCache   *ossExistCache
 }
 
 func (s *ossTTSObjectStore) Exists(key string) bool {
-	if _, ok := s.existCache.Load(key); ok {
+	if s.existCache != nil && s.existCache.Load(key) {
 		return true
 	}
 	exists, err := s.uploadBucket.IsObjectExist(key)
@@ -333,8 +407,8 @@ func (s *ossTTSObjectStore) Exists(key string) bool {
 		log.Printf("[TTS] oss_exist_failed error=%T", err)
 		return false
 	}
-	if exists {
-		s.existCache.Store(key, true)
+	if exists && s.existCache != nil {
+		s.existCache.Store(key)
 	}
 	return exists
 }
@@ -349,7 +423,9 @@ func (s *ossTTSObjectStore) PutPrivate(key string, audio []byte) error {
 	if err != nil {
 		return err
 	}
-	s.existCache.Store(key, true)
+	if s.existCache != nil {
+		s.existCache.Store(key)
+	}
 	return nil
 }
 
@@ -391,14 +467,19 @@ func initOssBucket() error {
 	if err != nil {
 		return err
 	}
-	ttsStore = &ossTTSObjectStore{uploadBucket: uploadBucket, signBucket: signBucket}
+	ttsStore = &ossTTSObjectStore{
+		uploadBucket: uploadBucket,
+		signBucket:   signBucket,
+		existCache:   newOSSExistCache(time.Now),
+	}
 	return nil
 }
 
 type ttsRateLimiter struct {
-	mu    sync.Mutex
-	store ttsRateLimitStore
-	clock ttsClock
+	mu        sync.Mutex
+	store     ttsRateLimitStore
+	clock     ttsClock
+	lastPrune time.Time
 }
 
 type rateWindow struct {
@@ -412,7 +493,8 @@ type ttsClock interface {
 
 type ttsRateLimitStore interface {
 	Get(key string) rateWindow
-	Set(key string, value rateWindow)
+	Set(key string, value rateWindow) bool
+	Prune(now time.Time)
 }
 
 type realTTSClock struct{}
@@ -420,6 +502,8 @@ type realTTSClock struct{}
 func (realTTSClock) Now() time.Time {
 	return time.Now()
 }
+
+const ttsRateLimitMaxKeys = 10000
 
 type memoryTTSRateLimitStore struct {
 	windows map[string]rateWindow
@@ -433,8 +517,21 @@ func (s *memoryTTSRateLimitStore) Get(key string) rateWindow {
 	return s.windows[key]
 }
 
-func (s *memoryTTSRateLimitStore) Set(key string, value rateWindow) {
+func (s *memoryTTSRateLimitStore) Set(key string, value rateWindow) bool {
+	if _, exists := s.windows[key]; !exists && len(s.windows) >= ttsRateLimitMaxKeys {
+		return false
+	}
 	s.windows[key] = value
+	return true
+}
+
+func (s *memoryTTSRateLimitStore) Prune(now time.Time) {
+	for key, window := range s.windows {
+		if !now.Before(window.resetAt) {
+			delete(s.windows, key)
+		}
+	}
+	// 容量满时由 Set 对新键失败关闭，避免淘汰仍有效的窗口导致限流被绕过。
 }
 
 func newTTSRateLimiter() *ttsRateLimiter {
@@ -453,8 +550,12 @@ func (l *ttsRateLimiter) allow(key string, limit int, window time.Duration) bool
 	now := l.clock.Now()
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.lastPrune.IsZero() || !now.Before(l.lastPrune.Add(time.Minute)) {
+		l.store.Prune(now)
+		l.lastPrune = now
+	}
 	current := l.store.Get(key)
-	if now.After(current.resetAt) {
+	if !now.Before(current.resetAt) {
 		current = rateWindow{resetAt: now.Add(window)}
 	}
 	if current.count >= limit {
@@ -462,6 +563,10 @@ func (l *ttsRateLimiter) allow(key string, limit int, window time.Duration) bool
 		return false
 	}
 	current.count++
-	l.store.Set(key, current)
-	return true
+	if l.store.Set(key, current) {
+		return true
+	}
+	// 容量满时立即清理一次过期窗口，仍失败则对新键失败关闭。
+	l.store.Prune(now)
+	return l.store.Set(key, current)
 }

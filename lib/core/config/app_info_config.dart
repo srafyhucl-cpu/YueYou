@@ -33,6 +33,6 @@ class AppInfoConfig {
   static const String marketDownloadUrl = String.fromEnvironment(
     'MARKET_DOWNLOAD_URL',
     defaultValue:
-        'https://play.google.com/store/apps/details?id=com.yueyou.app',
+        'https://play.google.com/store/apps/details?id=cn.hclstudio.yueyou',
   );
 }

@@ -34,7 +34,10 @@ void main() {
 
       expect(sample['status'], 'success');
       expect(sample['url'], isA<String>());
-      expect(sample['url'] as String, endsWith('/books/xiyouji/001.txt'));
+      final uri = Uri.parse(sample['url'] as String);
+      expect(uri.path, '/books/xiyouji/001.txt');
+      expect(uri.queryParameters['Expires'], isNotEmpty);
+      expect(uri.queryParameters['Signature'], isNotEmpty);
     });
 
     test('目录响应包含章节标题和行号', () {
