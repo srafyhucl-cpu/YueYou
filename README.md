@@ -353,6 +353,11 @@ TTS 服务器地址通过 `--dart-define` 编译期注入，**代码中严禁硬
 | `MARKET_DOWNLOAD_URL` | 版本更新弹窗跳转的应用市场地址 | `https://play.google.com/store/apps/details?id=cn.hclstudio.yueyou` |
 | `UPDATE_API_URL` | 版本检测接口；空值时跳过检测 | 空 |
 
+### 服务端 TTS 执行器
+
+生产服务器使用 `edge-tts==7.3.1`，版本固定见 `server/requirements-edge-tts.txt`。
+升级执行器后必须执行一次真实合成与签名 URL GET 冒烟；旧版 `7.2.8` 曾因上游 WebSocket 403 导致合成失败。
+
 ### 服务端 TTS 安全配置
 
 | 变量 | 说明 | 默认值 |

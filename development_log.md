@@ -18,6 +18,7 @@
 - **验证**：Go 44 项测试、vet、build、`govulncheck` 通过；Flutter 706 passed / 4 skipped / 0 failed；整体覆盖率 80.79%，核心文件全部 ≥90%；`flutter analyze`、`dart analyze test`、AI 门禁通过。
 - **部署(server)**：新版二进制已部署到 `hclstudio.cn` 并重启 `yueyou.service`，SHA-256 为 `a45015c7d8485c821923fb572557bac506152168e686ccb03a8c0e3709c16357`。`/ready` 200；100/100 章签名 GET 200；裸 OSS 403；日志无签名 URL。Android 真机 G1 因本机无连接设备仍待执行。
 - **发布(release)**：`v1.1.4+6` arm64 Release APK 构建通过（Run `46288026653`），SHA-256 为 `8a36d166a26137a4225320b8e07cb2d408959ae73475d8840a591db290e9d362`；包名与版本号核验通过。
+- **修复(tts)**：生产 `edge-tts 7.2.8` 上游 WebSocket 403，临时环境验证 `7.3.1` 合成成功后升级生产依赖；TTS POST 与签名音频 GET 复测 200（14.4KB）。版本固定到 `server/requirements-edge-tts.txt`。
 
 ## **2026-11-29**
 
