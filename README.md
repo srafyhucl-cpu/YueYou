@@ -406,7 +406,7 @@ TTS 服务器地址通过 `--dart-define` 编译期注入，**代码中严禁硬
 ```yaml
 flutter_riverpod: ^2.6.1   # 状态管理
 shared_preferences: ^2.3.3 # 本地持久化
-file_picker: ^8.1.7        # 文件导入
+file_picker: ^11.0.3       # 文件导入
 http: ^1.6.0               # TTS HTTP 请求
 audioplayers: ^6.4.0       # TTS 音频播放
 flutter_tts: ^3.8.5        # 本地 TTS 降级引擎
