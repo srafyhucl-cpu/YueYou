@@ -331,7 +331,7 @@ genhtml coverage/lcov.info -o coverage/html
 
 - 持久化测试：`SharedPreferences.setMockInitialValues({})` + `StorageService.resetForTesting()` 保证隔离
 - 平台插件测试：通过 `test/utils/test_utils.dart` 集中初始化 6 组 `MethodChannel` mock（path_provider / audioplayers / wakelock / haptic / platform / system_sound）
-- 异步测试：`fake_async` + `mockito` 模拟 HTTP 客户端与音频播放器
+- 异步测试：`fake_async` 与可注入替身控制延迟、超时和播放器行为
 
 ---
 
@@ -422,7 +422,6 @@ url_launcher: ^6.3.3       # 外部链接（隐私政策）
 ### 开发依赖
 
 ```yaml
-mockito: ^5.4.4            # Mock 对象
 fake_async: ^1.3.1         # 虚拟异步时间
 flutter_lints: ^4.0.0      # 代码规范
 flutter_launcher_icons: ^0.14.3  # 应用图标生成

@@ -5,8 +5,13 @@
 - **依赖维护(dependabot)**：
   - 按低风险优先顺序合并 `url_launcher` 6.3.3、评论 Action v3、`setup-dotnet` v6、`setup-go` v7；评论 Action 同步迁移 `comment-tag`，避免覆盖率评论静默失效。
   - `url_launcher` 升级按 Flutter 3.41.7 重新解析 lockfile，移除 analyzer、test、mockito、vector_math 等无关升级，并同步 Dart 3.11 / Flutter 3.41 最低约束；移除语言版本提升后暴露的弃用 lint。
-  - 暂缓 Gin、`flutter_tts`、`file_picker`，分别等待 `quic-go` 安全修复、独立 API 迁移和 Android 真机验证；`test`、`mockito` 等待 Flutter SDK 升级。所有暂缓 PR 与远端分支保持开启。
+  - 暂缓 Gin、`flutter_tts`、`file_picker`，分别等待 `quic-go` 安全修复、独立 API 迁移和 Android 真机验证；`test` 等待 Flutter SDK 升级，`mockito` 因无实际使用改为删除依赖。所有暂缓 PR 与远端分支保持开启。
   - **验证**：`flutter pub get --enforce-lockfile`、`flutter analyze`、AI 门禁通过；Flutter 全量 706 passed / 4 skipped / 0 failed；四个 PR 的 CI 均通过。
+
+- **清理(test): 移除未使用的 mockito**：
+  - 主分支检索未发现 `package:mockito`、`Mock` 子类或生成注解，删除 `mockito` 开发依赖，避免为未使用包承担 analyzer/meta 版本冲突。
+  - README 测试约定与依赖清单同步修正；`test` 仍被纯 Dart 2048 测试使用，继续保留。
+  - **验证**：`flutter pub get`、`flutter analyze`、测试目录静态检查与 Flutter 全量测试通过。
 
 - **修复(server): Gin 升级安全收口**：
   - #5 将 Gin 升级到 1.12.0，并把其传递依赖 `quic-go` 从 0.59.0 升至 0.59.1，消除 GO-2026-5676。
