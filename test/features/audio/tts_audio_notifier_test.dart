@@ -7,11 +7,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yueyou/core/config/tts_config.dart';
 import 'package:yueyou/features/audio/domain/tts_audio_state.dart';
+import 'package:yueyou/features/audio/domain/tts_engine_interfaces.dart';
 import 'package:yueyou/features/audio/providers/tts_audio_notifier.dart';
 import 'package:yueyou/features/audio/services/tts_engine_service.dart';
 import 'package:yueyou/features/settings/providers/settings_provider.dart';
 
 import '../../utils/test_utils.dart';
+
+class _ThrowingFallbackEngine implements TtsFallbackEngine {
+  int speakCalls = 0;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> speak(String text) async {
+    speakCalls++;
+    throw StateError('local tts unavailable');
+  }
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
 
 class _ControllableAudioPlayer implements TtsAudioPlayer {
   int stopCalls = 0;
@@ -756,6 +776,57 @@ void main() {
 
     await notifier.stopAll();
   }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('本地 TTS 失败必须进入错误态并停止继续取句', () async {
+    await initializeTestEnvironment();
+    final settings = makeSettings();
+    final fallback = _ThrowingFallbackEngine();
+    final engine = TtsEngineService(
+      settings,
+      config: const TtsConfig(
+        serverUrl: 'https://test.invalid/tts',
+        maxPrefetchQueue: 1,
+        maxRetries: 1,
+        requestTimeout: Duration(milliseconds: 50),
+        baseRetryDelay: Duration(milliseconds: 1),
+      ),
+      audioPlayer: _ControllableAudioPlayer(),
+      wakeLock: FakeWakeLock(),
+      httpClient: _AlwaysFail500HttpClient(),
+      fallbackEngine: fallback,
+      delayFn: (duration) =>
+          Future<void>.delayed(const Duration(milliseconds: 1)),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        ttsEngineProvider.overrideWith((ref) => engine),
+        settingsProvider.overrideWith((ref) => settings),
+      ],
+    );
+    addTearDown(() {
+      container.dispose();
+      engine.dispose();
+    });
+
+    final notifier = container.read(ttsAudioProvider.notifier);
+    final source = _LimitedSentenceSource(returnLimit: 999999);
+    notifier.registerSentenceSource(source);
+    notifier.play();
+
+    for (int i = 0; i < 500 && notifier.state is! TtsAudioError; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(notifier.state, isA<TtsAudioError>());
+    expect(fallback.speakCalls, 1);
+    expect(notifier.isDegraded, isFalse);
+
+    final callsAtError = source.nextCalls;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(source.nextCalls, callsAtError,
+        reason: '本地失败后双轨泵必须停止，不得继续取下一条句子');
+
+    await notifier.stopAll();
+  }, timeout: const Timeout(Duration(seconds: 20)));
 
   // ── 阶段 1 推进：TtsAudioNotifier 公开 API 全覆盖 ───────────────────────────
   // 目标：把 lib/features/audio/providers/tts_audio_notifier.dart
