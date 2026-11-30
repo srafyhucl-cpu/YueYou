@@ -9,6 +9,7 @@
 
 import 'dart:async';
 
+import 'package:yueyou/core/constants/cyber_error_messages.dart';
 import 'package:yueyou/core/utils/cyber_logger.dart';
 import 'package:yueyou/features/audio/domain/tts_audio_buffer.dart';
 import 'package:yueyou/features/audio/domain/tts_audio_state.dart';
@@ -109,24 +110,45 @@ class TtsFallbackController {
     );
 
     final ok = await engine.speakWithLocalTts(request.text);
-    if (!isDisposed() && ok && currentItemGetter()?.id == fallbackItem.id) {
-      currentItemSetter(null);
-      if (source != null) {
-        unawaited(
-          Future.microtask(() async {
-            try {
-              source.onTtsItemFinished(fallbackItem);
-            } catch (e, st) {
-              CyberLogger.captureWarning(
-                e,
-                stack: st,
-                tag: 'tts',
-                extra: {'context': '降级 onTtsItemFinished 回调异常'},
-              );
-            }
-          }),
-        );
-      }
+    if (isDisposed() || currentItemGetter()?.id != fallbackItem.id) {
+      return;
+    }
+
+    currentItemSetter(null);
+    if (!ok) {
+      // 本地兜底也失败时停止降级泵，避免不断取下一条句子造成静默跳读。
+      isDegradedToLocal = false;
+      onConsecutiveFailuresReset(0);
+      fallbackMessageSetter(null);
+      applyState(
+        TtsAudioError(
+          type: TtsAudioErrorType.playback,
+          message: CyberErrorMessages.ttsLocalPlaybackFailed,
+          timestamp: DateTime.now().millisecondsSinceEpoch,
+          recoverable: true,
+          session: sessionGetter(),
+          playbackRate: playbackRateGetter(),
+          fallbackMessage: null,
+        ),
+      );
+      return;
+    }
+
+    if (source != null) {
+      unawaited(
+        Future.microtask(() async {
+          try {
+            source.onTtsItemFinished(fallbackItem);
+          } catch (e, st) {
+            CyberLogger.captureWarning(
+              e,
+              stack: st,
+              tag: 'tts',
+              extra: {'context': '降级 onTtsItemFinished 回调异常'},
+            );
+          }
+        }),
+      );
     }
   }
 
