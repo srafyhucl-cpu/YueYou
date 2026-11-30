@@ -86,7 +86,8 @@ func TestTTSHandlerRateLimitsPerClientBehindLoopbackProxy(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-YueYou-Install-ID", forwardedFor)
 		req.RemoteAddr = remoteAddr
-		req.Header.Set("X-Forwarded-For", forwardedFor)
+		req.Header.Add("X-Forwarded-For", "198.51.100.7")
+		req.Header.Add("X-Forwarded-For", forwardedFor)
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 		return w
