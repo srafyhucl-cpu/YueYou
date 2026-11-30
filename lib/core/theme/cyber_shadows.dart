@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'cyber_colors.dart';
 
 /// 赛博朋克设计系统 - 阴影规范

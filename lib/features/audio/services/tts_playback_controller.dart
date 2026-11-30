@@ -13,16 +13,12 @@ import 'package:yueyou/features/audio/domain/tts_engine_interfaces.dart';
 /// TTS 下载、会话状态和 Reader 进度仍由上层编排。
 class TtsPlaybackController {
   TtsPlaybackController({
-    required TtsAudioPlayer audioPlayer,
-    required TtsFallbackEngine fallbackEngine,
-    required bool Function() isDisposed,
-    required void Function(dynamic error) onError,
-    required void Function(double progress) progressEmitter,
-  })  : _audioPlayer = audioPlayer,
-        _fallbackEngine = fallbackEngine,
-        _isDisposed = isDisposed,
-        _onError = onError,
-        _progressEmitter = progressEmitter {
+    required this._audioPlayer,
+    required this._fallbackEngine,
+    required this._isDisposed,
+    required this._onError,
+    required this._progressEmitter,
+  }) {
     _positionSub = _audioPlayer.onPositionChanged.listen((pos) {
       if (_currentDuration.inMilliseconds > 0) {
         final progress = pos.inMilliseconds / _currentDuration.inMilliseconds;

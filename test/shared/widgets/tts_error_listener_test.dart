@@ -4,7 +4,7 @@
 // build / didChangeDependencies / 错误时间戳去重 / 降级提示节流（1s 窗口）
 // 等关键路径，从 0% 提升到接近 100%。
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yueyou/features/audio/domain/tts_audio_state.dart';

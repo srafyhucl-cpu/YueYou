@@ -2,6 +2,12 @@
 
 ## **2026-11-30**
 
+- **升级(flutter): Flutter 3.50.1 与 material_ui 迁移**：
+  - 并排安装官方 stable Flutter 3.50.1 / Dart 3.14.0（ZIP SHA-256 校验通过），保留现有 3.41.7 SDK；CI 与项目最低约束同步到 Flutter 3.50 / Dart 3.14。
+  - 按 3.50 破坏性变更把 `package:flutter/material.dart` 迁移到 `material_ui`，覆盖 30 个 `lib/` 文件与 14 个测试壳；`analysis_options.yaml` 接受新版 `flutter analyze` 自动写入的平台目录排除。
+  - `test` 约束对齐 1.32.0，`test_api` 随新 SDK 解析为 0.7.14，解除 #9 的依赖阻塞。
+  - **验证**：`flutter pub get`、`flutter analyze` 零问题；全量 709 passed / 4 skipped / 0 failed；Android APK 构建与 G1 真机仍待验证。
+
 - **依赖维护(dependabot)**：
   - 按低风险优先顺序合并 `url_launcher` 6.3.3、评论 Action v3、`setup-dotnet` v6、`setup-go` v7；评论 Action 同步迁移 `comment-tag`，避免覆盖率评论静默失效。
   - `url_launcher` 升级按 Flutter 3.41.7 重新解析 lockfile，移除 analyzer、test、mockito、vector_math 等无关升级，并同步 Dart 3.11 / Flutter 3.41 最低约束；移除语言版本提升后暴露的弃用 lint。
