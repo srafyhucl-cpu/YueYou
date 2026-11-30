@@ -8,6 +8,11 @@
   - 暂缓 Gin、`flutter_tts`、`file_picker`，分别等待 `quic-go` 安全修复、独立 API 迁移和 Android 真机验证；`test`、`mockito` 等待 Flutter SDK 升级。所有暂缓 PR 与远端分支保持开启。
   - **验证**：`flutter pub get --enforce-lockfile`、`flutter analyze`、AI 门禁通过；Flutter 全量 706 passed / 4 skipped / 0 failed；四个 PR 的 CI 均通过。
 
+- **修复(server): Gin 升级安全收口**：
+  - #5 将 Gin 升级到 1.12.0，并把其传递依赖 `quic-go` 从 0.59.0 升至 0.59.1，消除 GO-2026-5676。
+  - 增加重复 `X-Forwarded-For` 头回归测试，确保经可信回环代理时仍取最右侧真实客户端 IP，TTS IP 限流不被伪造头绕过。
+  - **验证**：`go test ./...` 45 项、`go vet`、`go build`、`go mod verify`、`govulncheck` 均通过；Windows 本机无 gcc，race 由 Linux CI 覆盖。
+
 - **修复(book): 章节正文 403 与 readiness 盲区**：
   - `bookChapterHandler` 改为返回私有 OSS 对象的短效签名 URL，新增 `YUEYOU_BOOK_SIGNED_URL_TTL_SECONDS`（默认 600 秒），不再拼接公网直链。
   - `/ready` 新增真实签名 GET 冒烟，验证第一章可读且非空；目录正常但正文 403 时会返回 503。
