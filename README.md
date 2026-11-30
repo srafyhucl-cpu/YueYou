@@ -299,7 +299,7 @@ dart scripts/ai_code_checker.dart
 flutter test --concurrency=1
 ```
 
-截至 2026-11-30 本地验证为 **706 个通过用例**（另有 4 个已登记跳过项；最新数量以 CI 为准），涵盖 `GameProvider`、`TtsEngineService`（含降级）、`TextParser`、`BookshelfProvider`、`ReaderProvider`、`FileImportService`、`StorageService` 和服务端契约等核心模块。
+截至 2026-11-30 本地验证为 **709 个通过用例**（另有 4 个已登记跳过项；最新数量以 CI 为准），涵盖 `GameProvider`、`TtsEngineService`（含降级）、`TextParser`、`BookshelfProvider`、`ReaderProvider`、`FileImportService`、`StorageService` 和服务端契约等核心模块。
 
 ### 生成覆盖率报告
 
