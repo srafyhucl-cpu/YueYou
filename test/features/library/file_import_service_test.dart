@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fast_gbk/fast_gbk.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yueyou/features/library/domain/txt_file_picker.dart';
 import 'package:yueyou/features/library/services/file_import_service.dart';
 
 void main() {
@@ -300,38 +300,35 @@ void main() {
   });
 
   // ── importTxtFileStructured / cancelImport 公开 API 完整链路 ──────────────
-  // 通过 mock FilePicker.platform 注入受控的 pickFiles 返回值，覆盖：
-  //   * importTxtFileStructured 用户取消（result.files.isEmpty）→ line 76-78
-  //   * importTxtFileStructured filePath 为空 → 抛 FileSystemException → line 80-82
-  //   * importTxtFileStructured 文件超大 → 抛 FileTooLargeException → line 88, 91-94
-  //   * importTxtFileStructured 完整 happy path → line 96-97 + _spawnParseIsolate
-  //     line 111-159 + _isolateEntryPoint line 162-184
-  //   * cancelImport 在 _activeIsolate != null 时走 kill 路径 → line 188-194
-  group('FileImportService - 公开 API 链路（FilePicker mock）', () {
-    late _FakeFilePicker _fake;
+  // 通过 TxtFilePicker 注入受控选择结果，覆盖：
+  //   * importTxtFileStructured 用户取消 → 返回 null
+  //   * importTxtFileStructured filePath 为空 → 抛 FileSystemException 后返回 null
+  //   * importTxtFileStructured 文件超大 → 抛 FileTooLargeException
+  //   * importTxtFileStructured 完整 happy path → Isolate 解析并返回结构化结果
+  //   * cancelImport 在 _activeIsolate != null 时走 kill 路径
+  group('FileImportService - 公开 API 链路（TxtFilePicker 注入）', () {
+    late _FakeTxtFilePicker _fake;
 
     setUp(() {
-      // 测试环境下 FilePicker._instance 是 late 字段且无 platform plugin 注册，
-      // 直接读 FilePicker.platform 会抛 LateInitializationError，因此不备份
-      // original，每个用例独立 set 新 fake 即可。
-      _fake = _FakeFilePicker();
-      FilePicker.platform = _fake;
+      _fake = _FakeTxtFilePicker();
     });
 
     test('importTxtFileStructured 用户取消时返回 null', () async {
       _fake.mockResult = null;
-      final result = await FileImportService.importTxtFileStructured();
+      final result = await FileImportService.importTxtFileStructured(
+        picker: _fake,
+      );
       expect(result, isNull,
-          reason: 'pickFiles 返回 null（用户取消）时必须直接 return null');
+          reason: '选择器返回 null（用户取消）时必须直接 return null');
     });
 
     test('importTxtFileStructured 选中文件路径为空时返回 null（catch FileSystemException）',
         () async {
       // 路径为空时 lib 会 throw FileSystemException，被外层 catch 吞下后返回 null
-      _fake.mockResult = FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'broken.txt', size: 0),
-      ]);
-      final result = await FileImportService.importTxtFileStructured();
+      _fake.mockResult = const PickedTxtFile(name: 'broken.txt');
+      final result = await FileImportService.importTxtFileStructured(
+        picker: _fake,
+      );
       expect(result, isNull,
           reason: 'filePath==null 抛 FileSystemException 必须被 catch 吞下返回 null');
     });
@@ -348,12 +345,10 @@ void main() {
       // 写入 16MB 字节，超过 kMaxFileSizeMb=15
       await big.writeAsBytes(Uint8List(16 * 1024 * 1024));
 
-      _fake.mockResult = FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'big.txt', size: 16 * 1024 * 1024, path: big.path),
-      ]);
+      _fake.mockResult = PickedTxtFile(name: 'big.txt', path: big.path);
 
       expect(
-        () => FileImportService.importTxtFileStructured(),
+        () => FileImportService.importTxtFileStructured(picker: _fake),
         throwsA(isA<FileTooLargeException>()),
         reason: 'FileTooLargeException 必须被 rethrow 不被 catch 吞掉',
       );
@@ -368,11 +363,11 @@ void main() {
       final file = File('${dir.path}/novel.txt');
       await file.writeAsString('第一章 起点\n你好\n第二章 继续\n世界');
 
-      _fake.mockResult = FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'novel.txt', size: 100, path: file.path),
-      ]);
+      _fake.mockResult = PickedTxtFile(name: 'novel.txt', path: file.path);
 
-      final result = await FileImportService.importTxtFileStructured();
+      final result = await FileImportService.importTxtFileStructured(
+        picker: _fake,
+      );
       expect(result, isNotNull,
           reason: 'happy path 必须返回非 null FileImportResult');
       expect(result!.title, 'novel');
@@ -404,16 +399,10 @@ void main() {
       );
       await file.writeAsString(lines.join('\n'));
 
-      _fake.mockResult = FilePickerResult(<PlatformFile>[
-        PlatformFile(
-          name: 'novel.txt',
-          size: file.lengthSync(),
-          path: file.path,
-        ),
-      ]);
+      _fake.mockResult = PickedTxtFile(name: 'novel.txt', path: file.path);
 
       // fire-and-forget 启动
-      final future = FileImportService.importTxtFileStructured();
+      final future = FileImportService.importTxtFileStructured(picker: _fake);
 
       // 等 Isolate 启动（_activeIsolate 被赋值）
       for (int i = 0; i < 50 && !FileImportService.isImporting; i++) {
@@ -438,27 +427,10 @@ void main() {
   });
 }
 
-/// FilePicker mock：仅 override pickFiles，其他默认 throw UnimplementedError。
-///
-/// 通过 `extends FilePicker` 自动获得 PlatformInterface verifyToken 通过。
-class _FakeFilePicker extends FilePicker {
-  FilePickerResult? mockResult;
+/// TXT 文件选择器替身：返回预设结果，不触碰 file_picker 插件。
+class _FakeTxtFilePicker implements TxtFilePicker {
+  PickedTxtFile? mockResult;
 
   @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    void Function(FilePickerStatus)? onFileLoading,
-    bool allowCompression = true,
-    int compressionQuality = 30,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async {
-    return mockResult;
-  }
+  Future<PickedTxtFile?> pickTxtFile() async => mockResult;
 }

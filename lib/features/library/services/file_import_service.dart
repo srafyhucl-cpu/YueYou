@@ -5,12 +5,13 @@ import 'dart:isolate';
 import 'dart:math' show min;
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:fast_gbk/fast_gbk.dart';
 import 'package:yueyou/core/constants/cyber_error_messages.dart';
 import 'package:yueyou/core/utils/cyber_logger.dart';
 import 'package:yueyou/core/utils/text_processing.dart';
 import 'package:yueyou/features/library/domain/book_model.dart';
+import 'package:yueyou/features/library/domain/txt_file_picker.dart';
+import 'package:yueyou/features/library/services/file_picker_txt_file_picker.dart';
 
 // V1.0 最大允许导入的文件大小（可配置常量）
 const int kMaxFileSizeMb = 15;
@@ -56,28 +57,24 @@ class FileImportService {
   static bool get isImporting => _activeIsolate != null;
 
   // 原 importTxtFile：保留向后兼容，返回原始文本字符串
-  static Future<String?> importTxtFile() async {
-    final result = await importTxtFileStructured();
+  static Future<String?> importTxtFile({
+    TxtFilePicker picker = const FilePickerTxtFilePicker(),
+  }) async {
+    final result = await importTxtFileStructured(picker: picker);
     if (result == null) return null;
     return result.lines.join('\n');
   }
 
   // 结构化导入：返回 lines + chapters + title
-  static Future<FileImportResult?> importTxtFileStructured() async {
+  static Future<FileImportResult?> importTxtFileStructured({
+    TxtFilePicker picker = const FilePickerTxtFilePicker(),
+  }) async {
     try {
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['txt'],
-        allowMultiple: false,
-        withData: false,
-        lockParentWindow: true,
-      );
-
-      if (result == null || result.files.isEmpty) {
+      final PickedTxtFile? pickedFile = await picker.pickTxtFile();
+      if (pickedFile == null) {
         return null;
       }
 
-      final PlatformFile pickedFile = result.files.single;
       final String? filePath = pickedFile.path;
       if (filePath == null || filePath.isEmpty) {
         throw const FileSystemException(
