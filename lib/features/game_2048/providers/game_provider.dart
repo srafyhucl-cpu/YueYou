@@ -74,12 +74,10 @@ class GameProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   GameProvider({
     Random? random,
-    void Function(int)? onPlayMerge,
+    this._onPlayMerge,
     bool autoLoadState = true,
-    Duration persistDebounceDuration = const Duration(seconds: 1),
-  })  : _random = random ?? Random(),
-        _onPlayMerge = onPlayMerge,
-        _persistDebounceDuration = persistDebounceDuration {
+    this._persistDebounceDuration = const Duration(seconds: 1),
+  })  : _random = random ?? Random() {
     WidgetsBinding.instance.addObserver(this);
     if (autoLoadState) {
       _loadSavedState();

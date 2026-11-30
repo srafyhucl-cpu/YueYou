@@ -41,6 +41,13 @@ analyzer:
     - "**/*.freezed.dart"
     - "lib/generated/**"
     - "test/**"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 # ── 代码风格规则 ──────────────────────────────────────────────────────────────
 linter:
@@ -106,9 +113,6 @@ linter:
 
     # 函数参数列表末尾强制逗号（使 git diff 更干净，格式化更稳定）
     require_trailing_commas: true
-
-    # 禁止冗余的 await（如 await Future.value(x)）
-    unnecessary_await_in_return: true
 
     # ── 架构与 API 规范 ───────────────────────────────────────────────────────
 

@@ -215,8 +215,8 @@ UI (Consumer / context.watch)
 
 ### 环境要求
 
-- Flutter SDK ≥ 3.41.0
-- Dart SDK ≥ 3.11.0（与 `pubspec.lock` 一致）
+- Flutter SDK ≥ 3.50.0
+- Dart SDK ≥ 3.14.0（与 `pubspec.lock` 一致）
 
 ### 安装依赖
 

@@ -44,11 +44,10 @@ class TtsCacheManager {
   TtsCacheManager._({
     int maxCacheSizeBytes = 500 * 1024 * 1024, // 500MB
     int maxFileAgeHours = 24,
-    int intervalMinutes = 30,
+    this._intervalMinutes = 30,
     Future<Directory> Function()? getTempDir,
   })  : _maxCacheSize = maxCacheSizeBytes,
         _maxFileAgeMs = maxFileAgeHours * 60 * 60 * 1000,
-        _intervalMinutes = intervalMinutes,
         _getTempDir = getTempDir ?? getTemporaryDirectory;
 
   /// 单例

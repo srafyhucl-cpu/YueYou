@@ -23,7 +23,7 @@ jobs:
       - name: 配置 Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.50.1'
           cache: true # 固定发布基线版本，避免 stable 漂移引入无关告警
 
       - name: 获取依赖
@@ -515,7 +515,7 @@ jobs:
       - name: 配置 Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 获取依赖

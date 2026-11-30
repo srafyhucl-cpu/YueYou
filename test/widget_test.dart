@@ -1,7 +1,7 @@
 // 这是阅游的单元测试占位文件。
 // 随着业务逻辑（2048 算法等）的加入，我们将在此编写更严谨的测试。
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yueyou/features/game_2048/providers/game_provider.dart';
