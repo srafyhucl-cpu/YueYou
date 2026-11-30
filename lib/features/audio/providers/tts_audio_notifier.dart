@@ -625,6 +625,10 @@ class TtsAudioNotifier extends Notifier<TtsAudioState> {
 
   void _applyState(TtsAudioState newState) {
     if (_disposed) return;
+    // 错误态必须终止双轨泵，避免降级失败后继续取下一条句子形成静默跳读。
+    if (newState is TtsAudioError) {
+      _pumpActive = false;
+    }
     state = newState;
     _playbackRate = newState.playbackRate;
     _fallbackMessage = newState.fallbackMessage;

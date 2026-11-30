@@ -65,6 +65,7 @@ class FlutterTtsFallbackEngine implements TtsFallbackEngine {
         tag: 'tts',
         extra: {'context': '本地 TTS 朗读超时'},
       );
+      rethrow;
     } catch (e, st) {
       CyberLogger.captureWarning(
         e,
@@ -72,6 +73,7 @@ class FlutterTtsFallbackEngine implements TtsFallbackEngine {
         tag: 'tts',
         extra: {'context': '本地 TTS 朗读错误'},
       );
+      rethrow;
     }
   }
 

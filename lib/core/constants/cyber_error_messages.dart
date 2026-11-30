@@ -14,6 +14,7 @@ class CyberErrorMessages {
   // ==========================================
   static const String ttsFallbackDisconnected = '云端连接因网络波动断开，已自动切换为本地语音';
   static const String ttsFallbackTimeout = '云端资源加载失败，正在使用本地语音播放';
+  static const String ttsLocalPlaybackFailed = '本地语音播放失败，请检查系统语音服务后重试';
 
   // ==========================================
   // 🧩 协议与解析异常 (隐藏服务架构与堆栈)

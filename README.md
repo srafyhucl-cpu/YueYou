@@ -299,7 +299,7 @@ dart scripts/ai_code_checker.dart
 flutter test --concurrency=1
 ```
 
-截至 2026-11-30 本地验证为 **706 个通过用例**（另有 4 个已登记跳过项；最新数量以 CI 为准），涵盖 `GameProvider`、`TtsEngineService`（含降级）、`TextParser`、`BookshelfProvider`、`ReaderProvider`、`FileImportService`、`StorageService` 和服务端契约等核心模块。
+截至 2026-11-30 本地验证为 **709 个通过用例**（另有 4 个已登记跳过项；最新数量以 CI 为准），涵盖 `GameProvider`、`TtsEngineService`（含降级）、`TextParser`、`BookshelfProvider`、`ReaderProvider`、`FileImportService`、`StorageService` 和服务端契约等核心模块。
 
 ### 生成覆盖率报告
 
@@ -409,7 +409,7 @@ shared_preferences: ^2.3.3 # 本地持久化
 file_picker: ^11.0.3       # 文件导入
 http: ^1.6.0               # TTS HTTP 请求
 audioplayers: ^6.4.0       # TTS 音频播放
-flutter_tts: ^3.8.5        # 本地 TTS 降级引擎
+flutter_tts: ^4.2.5        # 本地 TTS 降级引擎
 path_provider: ^2.1.5      # 文件路径（存储 + 缓存）
 fast_gbk: ^1.0.0           # GBK 编码小说支持
 wakelock_plus: ^1.4.0      # 朗读时屏幕常亮

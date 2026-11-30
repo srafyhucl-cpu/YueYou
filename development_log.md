@@ -5,7 +5,7 @@
 - **依赖维护(dependabot)**：
   - 按低风险优先顺序合并 `url_launcher` 6.3.3、评论 Action v3、`setup-dotnet` v6、`setup-go` v7；评论 Action 同步迁移 `comment-tag`，避免覆盖率评论静默失效。
   - `url_launcher` 升级按 Flutter 3.41.7 重新解析 lockfile，移除 analyzer、test、mockito、vector_math 等无关升级，并同步 Dart 3.11 / Flutter 3.41 最低约束；移除语言版本提升后暴露的弃用 lint。
-  - Gin 已通过 `quic-go` 0.59.1 安全收口；`flutter_tts` 等待 Android 真机验证，`file_picker` 转独立迁移；`test` 等待 Flutter SDK，`mockito` 已删除未使用依赖。所有暂缓 PR 与远端分支保持开启。
+  - Gin 已通过 `quic-go` 0.59.1 安全收口；`flutter_tts` 已完成 4.2.5 升级与降级错误语义修复，真机 G1 仍待执行；`file_picker` 转独立迁移；`test` 等待 Flutter SDK，`mockito` 已删除未使用依赖。
   - **验证**：`flutter pub get --enforce-lockfile`、`flutter analyze`、AI 门禁通过；Flutter 全量 706 passed / 4 skipped / 0 failed；四个 PR 的 CI 均通过。
 
 - **清理(test): 移除未使用的 mockito**：
@@ -18,6 +18,12 @@
   - 新增 `TxtFilePicker` 领域接口与 `FilePickerTxtFilePicker` 生产实现，`FileImportService` 通过参数注入选择器，测试不再替换 `FilePicker.platform` 单例。
   - README 依赖版本同步更新；保留 TXT 单选、路径校验、15MB 上限和 Isolate 流式解析语义。
   - **验证**：`flutter pub get --enforce-lockfile`、`flutter analyze`、目标导入测试与全量测试通过。
+
+- **修复(tts): 本地降级错误语义与 flutter_tts 4.2.5**：
+  - 将 `flutter_tts` 升级到 4.2.5；本地 `speak` 的超时和平台异常不再被吞掉，而是记录后上抛，让下载器返回失败。
+  - 降级控制器在本地播放失败时清空当前项、停止降级泵、重置连续失败计数，并进入可恢复的 `TtsAudioError`，避免错误时不推进句子却继续静默跳读。
+  - 新增平台异常上抛和本地失败错误态测试；README 与 Flutter 依赖版本同步更新。
+  - **验证**：`flutter analyze`、目标语义测试与全量 709 项测试通过。Android 真机初始化、音色、音频焦点和弱网恢复仍未完成，保持 G1 待验收。
 
 - **修复(server): Gin 升级安全收口**：
   - #5 将 Gin 升级到 1.12.0，并把其传递依赖 `quic-go` 从 0.59.0 升至 0.59.1，消除 GO-2026-5676。
