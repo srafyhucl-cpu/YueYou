@@ -416,7 +416,7 @@ wakelock_plus: ^1.4.0      # 朗读时屏幕常亮
 rive: ^0.13.14             # XIAOYO 吉祥物动画
 marquee: ^2.3.0            # 跑马灯文字
 equatable: ^2.0.8          # 值对象相等比较
-url_launcher: ^6.3.0       # 外部链接（隐私政策）
+url_launcher: ^6.3.3       # 外部链接（隐私政策）
 ```
 
 ### 开发依赖
