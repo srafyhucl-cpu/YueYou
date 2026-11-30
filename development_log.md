@@ -2,6 +2,12 @@
 
 ## **2026-11-30**
 
+- **依赖维护(dependabot)**：
+  - 按低风险优先顺序合并 `url_launcher` 6.3.3、评论 Action v3、`setup-dotnet` v6、`setup-go` v7；评论 Action 同步迁移 `comment-tag`，避免覆盖率评论静默失效。
+  - `url_launcher` 升级按 Flutter 3.41.7 重新解析 lockfile，移除 analyzer、test、mockito、vector_math 等无关升级，并同步 Dart 3.11 / Flutter 3.41 最低约束；移除语言版本提升后暴露的弃用 lint。
+  - 暂缓 Gin、`flutter_tts`、`file_picker`，分别等待 `quic-go` 安全修复、独立 API 迁移和 Android 真机验证；`test`、`mockito` 等待 Flutter SDK 升级。所有暂缓 PR 与远端分支保持开启。
+  - **验证**：`flutter pub get --enforce-lockfile`、`flutter analyze`、AI 门禁通过；Flutter 全量 706 passed / 4 skipped / 0 failed；四个 PR 的 CI 均通过。
+
 - **修复(book): 章节正文 403 与 readiness 盲区**：
   - `bookChapterHandler` 改为返回私有 OSS 对象的短效签名 URL，新增 `YUEYOU_BOOK_SIGNED_URL_TTL_SECONDS`（默认 600 秒），不再拼接公网直链。
   - `/ready` 新增真实签名 GET 冒烟，验证第一章可读且非空；目录正常但正文 403 时会返回 503。
