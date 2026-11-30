@@ -30,6 +30,28 @@ func TestConfigureTrustedProxiesUsesForwardedClientForLoopback(t *testing.T) {
 	}
 }
 
+func TestConfigureTrustedProxiesUsesLastRepeatedForwardedHeader(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	if err := configureTrustedProxies(router); err != nil {
+		t.Fatal(err)
+	}
+	router.GET("/client-ip", func(c *gin.Context) {
+		c.String(http.StatusOK, c.ClientIP())
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/client-ip", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
+	req.Header.Add("X-Forwarded-For", "198.51.100.7")
+	req.Header.Add("X-Forwarded-For", "203.0.113.9")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK || w.Body.String() != "203.0.113.9" {
+		t.Fatalf("status=%d body=%q, want last repeated forwarded client ip", w.Code, w.Body.String())
+	}
+}
+
 func TestConfigureTrustedProxiesIgnoresForwardedClientForUntrustedRemote(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
@@ -64,7 +86,8 @@ func TestTTSHandlerRateLimitsPerClientBehindLoopbackProxy(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-YueYou-Install-ID", forwardedFor)
 		req.RemoteAddr = remoteAddr
-		req.Header.Set("X-Forwarded-For", forwardedFor)
+		req.Header.Add("X-Forwarded-For", "198.51.100.7")
+		req.Header.Add("X-Forwarded-For", forwardedFor)
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 		return w
