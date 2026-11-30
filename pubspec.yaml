@@ -48,7 +48,7 @@ dependencies:
   wakelock_plus: ^1.4.0
   marquee: ^2.3.0
   rive: ^0.13.14
-  url_launcher: ^6.3.0
+  url_launcher: ^6.3.3
   sentry_flutter: ^8.14.2
   package_info_plus: ^9.0.1
 
