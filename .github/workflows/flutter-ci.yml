@@ -492,7 +492,7 @@ jobs:
           comment-tag: coverage-report
 
       - name: 上传覆盖率产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-lcov
           path: coverage/lcov.info
@@ -564,7 +564,7 @@ jobs:
             > build/app/outputs/flutter-apk/app-arm64-v8a-release.apk.sha256
 
       - name: 上传 Release APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: yueyou-arm64-release-apk
           path: |
