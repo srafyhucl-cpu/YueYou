@@ -268,7 +268,7 @@ jobs:
           dotnet-version: 8.x
 
       - name: 生成覆盖率报告
-        uses: danielpalme/ReportGenerator-GitHub-Action@5.4.16
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.1
         with:
           reports: coverage/lcov.info
           targetdir: coverage-report
